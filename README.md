@@ -14,14 +14,14 @@ live data, and all dashboard values are computed from database records.
 
 | Resource | URL |
 | --- | --- |
-| Web application | https://urbanflow-web-rdkv.onrender.com |
+| Web application | https://urbanflow-sandy.vercel.app |
 | API documentation | https://urbanflow-api-0vv7.onrender.com/docs |
 | Repository | https://github.com/MickeyViruzz/urbanflow |
 
-Hosted on Render from the `render.yaml` blueprint: a static site for the React build, a Python web
-service for FastAPI, and a PostgreSQL 16 database. The database is seeded with the labelled demo
-dataset on first boot. Free instances sleep after 15 minutes of inactivity, so the first request can
-take up to a minute to wake.
+The React frontend is deployed on **Vercel** and proxies `/api` to the FastAPI service on **Render**.
+The API and a PostgreSQL 16 database are defined in `render.yaml`, and the database is seeded with
+the labelled demo dataset on first boot. Free instances sleep after inactivity, so the first request
+can take up to a minute to wake.
 
 **For an evaluation or viva, prefer the local setup below.** It starts in seconds, needs no account,
 database server or Docker, and is not affected by free-tier sleeping.

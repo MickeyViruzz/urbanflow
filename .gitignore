@@ -21,7 +21,6 @@ htmlcov/
 frontend/node_modules/
 frontend/dist/
 frontend/.npm-cache/
-frontend/.vercel/
 *.tsbuildinfo
 
 # Environment and secrets
@@ -34,5 +33,7 @@ frontend/.env
 *.log
 .DS_Store
 
-# Local agent state
+# Local agent state and Vercel link
 .commandcode/
+.vercel/
+.env*
