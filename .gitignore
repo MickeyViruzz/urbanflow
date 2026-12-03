@@ -21,6 +21,7 @@ htmlcov/
 frontend/node_modules/
 frontend/dist/
 frontend/.npm-cache/
+frontend/.vercel/
 *.tsbuildinfo
 
 # Environment and secrets

@@ -103,6 +103,33 @@ so SQLAlchemy selects the psycopg driver.
 
 PostGIS is not required.
 
+### Vercel frontend + Render API
+
+This repository includes `frontend/vercel.json`, which is set up for Vercel:
+
+1. Import the GitHub repository into Vercel.
+2. Set **Root Directory** to `frontend`.
+3. Keep the build command `npm run build` and output directory `dist`.
+4. Deploy. Leave `VITE_API_BASE_URL` empty.
+
+The Vercel rewrite sends `/api/*` to the Render API:
+
+```json
+{
+  "source": "/api/:path*",
+  "destination": "https://urbanflow-api-0vv7.onrender.com/api/:path*"
+}
+```
+
+Because the browser calls `/api` on the same Vercel origin, CORS is not involved. If the Render API
+URL changes, update `frontend/vercel.json`.
+
+If you prefer direct browser calls to Render instead, set `VITE_API_BASE_URL` in the Vercel project
+to the Render API origin and add the Vercel domain to `CORS_ORIGINS` on Render.
+
+Render free instances sleep. Open `https://urbanflow-api-0vv7.onrender.com/api/health` once before
+a demo so the first request is not cold.
+
 ## Option C: One VPS (Hostinger, DigitalOcean, Hetzner)
 
 A small Linux VPS can host the API, the static frontend and SQLite or PostgreSQL on one machine.
