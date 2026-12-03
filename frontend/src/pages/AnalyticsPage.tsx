@@ -114,9 +114,8 @@ export default function AnalyticsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Analyse"
-        title="Traffic analytics"
-        description="Patterns derived from the incident and weather records stored in PostgreSQL. Charts show the selected time window only; no synthetic trends are drawn."
+        title="Analytics"
+        description="Patterns in the collected incident and weather records."
         actions={
           <SegmentedControl
             options={RANGES}
@@ -150,11 +149,11 @@ export default function AnalyticsPage() {
           )}
 
           <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] text-muted">
-              Window: {formatShortDate(`${data.window.from}T12:00:00+05:30`)} —{" "}
+            <p className="text-[0.8125rem] text-muted">
+              Window: {formatShortDate(`${data.window.from}T12:00:00+05:30`)} to{" "}
               {formatShortDate(`${data.window.to}T12:00:00+05:30`)}
             </p>
-            <p className="text-[11px] text-muted">
+            <p className="text-[0.8125rem] text-muted">
               {formatNumber(data.totals.live)} live · {formatNumber(data.totals.demo)} demo records
               in this window
             </p>
@@ -188,7 +187,7 @@ export default function AnalyticsPage() {
             <StatCard
               label="Most affected location"
               value={
-                <span className="text-[18px] leading-7">
+                <span className="text-[1.125rem] leading-7">
                   {data.totals.most_affected_location ?? "—"}
                 </span>
               }
@@ -204,7 +203,7 @@ export default function AnalyticsPage() {
             />
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-12">
+          <div className="mt-4 grid items-start gap-4 xl:grid-cols-12">
             <ChartCard
               title="Incident frequency over time"
               description="Daily incident counts by recorded date; OSM records use last-edit date"
@@ -243,12 +242,12 @@ export default function AnalyticsPage() {
                     type="monotone"
                     dataKey="count"
                     name="Incidents"
-                    stroke="#1D4ED8"
+                    stroke="var(--chart-line)"
                     strokeWidth={2}
-                    fill="#DBEAFE"
+                    fill="var(--chart-line-soft)"
                     fillOpacity={0.5}
                     dot={false}
-                    activeDot={{ r: 3, strokeWidth: 0, fill: "#1D4ED8" }}
+                    activeDot={{ r: 3, strokeWidth: 0, fill: "var(--chart-line)" }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -291,10 +290,10 @@ export default function AnalyticsPage() {
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-[21px] font-semibold tabular-nums text-ink">
+                      <span className="text-[1.3125rem] font-semibold tabular-nums text-ink">
                         {formatNumber(data.totals.incidents)}
                       </span>
-                      <span className="text-[9.5px] uppercase tracking-[0.06em] text-muted">
+                      <span className="text-[0.8125rem] uppercase tracking-[0.06em] text-muted">
                         incidents
                       </span>
                     </div>
@@ -302,14 +301,14 @@ export default function AnalyticsPage() {
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 px-4 pb-4">
                     {categories.map((entry) => (
                       <div key={entry.category} className="flex items-center justify-between gap-2">
-                        <span className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-[#475467]">
+                        <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-ink-soft">
                           <span
                             className="h-1.5 w-1.5 shrink-0 rounded-full"
                             style={{ backgroundColor: CATEGORY_COLORS[entry.category] }}
                           />
-                          <span className="truncate">{entry.category}</span>
+                          <span className="leading-5">{entry.category}</span>
                         </span>
-                        <span className="text-[10.5px] font-medium tabular-nums text-ink">
+                        <span className="text-[0.8125rem] font-medium tabular-nums text-ink">
                           {entry.share.toFixed(0)}%
                         </span>
                       </div>
@@ -344,12 +343,12 @@ export default function AnalyticsPage() {
                     axisLine={false}
                     tickFormatter={(value: string) => truncate(value, 18)}
                   />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "#F5F6F8" }} />
-                  <Bar dataKey="count" name="Incidents" fill="#1D4ED8" radius={[0, 4, 4, 0]} barSize={13}>
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-muted)" }} />
+                  <Bar dataKey="count" name="Incidents" fill="var(--chart-line)" radius={[0, 4, 4, 0]} barSize={13}>
                     <LabelList
                       dataKey="count"
                       position="right"
-                      style={{ fontSize: 10, fill: "#667085" }}
+                      style={{ fontSize: 11, fill: "var(--chart-axis)" }}
                     />
                   </Bar>
                 </BarChart>
@@ -380,11 +379,11 @@ export default function AnalyticsPage() {
                     axisLine={false}
                     width={32}
                   />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "#F5F6F8" }} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-muted)" }} />
                   <Bar
                     dataKey="count"
                     name="Incidents"
-                    fill="#1D4ED8"
+                    fill="var(--chart-line)"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={22}
                   />
@@ -420,9 +419,9 @@ export default function AnalyticsPage() {
                     type="monotone"
                     dataKey="count"
                     name="Incidents"
-                    stroke="#1D4ED8"
+                    stroke="var(--chart-line)"
                     strokeWidth={2}
-                    dot={{ r: 2.5, fill: "#1D4ED8", strokeWidth: 0 }}
+                    dot={{ r: 2.5, fill: "var(--chart-line)", strokeWidth: 0 }}
                     activeDot={{ r: 4 }}
                   />
                 </LineChart>
@@ -438,8 +437,8 @@ export default function AnalyticsPage() {
               action={
                 <ChartLegend
                   items={[
-                    { label: "Precipitation (mm)", color: "#BAE6FD" },
-                    { label: "Incidents", color: "#1D4ED8" },
+                    { label: "Precipitation (mm)", color: "#7DD3FC" },
+                    { label: "Incidents", color: "var(--chart-line)" },
                   ]}
                 />
               }
@@ -482,7 +481,7 @@ export default function AnalyticsPage() {
                     yAxisId="precip"
                     dataKey="precipitation_mm"
                     name="Precipitation (mm)"
-                    fill="#BAE6FD"
+                    fill="#7DD3FC"
                     radius={[2, 2, 0, 0]}
                     maxBarSize={8}
                   />
@@ -491,7 +490,7 @@ export default function AnalyticsPage() {
                     type="monotone"
                     dataKey="incidents"
                     name="Incidents"
-                    stroke="#1D4ED8"
+                    stroke="var(--chart-line)"
                     strokeWidth={2}
                     dot={false}
                     activeDot={{ r: 3 }}
@@ -514,21 +513,21 @@ export default function AnalyticsPage() {
                   />
                 ) : (
                   <>
-                    <div className="rounded-md border border-line bg-[#FAFBFC] px-4 py-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">
+                    <div className="rounded-md border border-line bg-surface-muted px-4 py-3">
+                      <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-muted">
                         Pearson correlation
                       </p>
-                      <p className="mt-1 text-[26px] font-semibold tabular-nums tracking-[-0.03em] text-ink">
+                      <p className="mt-1 text-[1.625rem] font-semibold tabular-nums tracking-[-0.03em] text-ink">
                         {weather.correlation === null ? "—" : weather.correlation.toFixed(2)}
                       </p>
-                      <p className="mt-1 text-[11.5px] text-[#475467]">
+                      <p className="mt-1 text-[0.8125rem] text-ink-soft">
                         {correlationLabel(weather.correlation)}
                       </p>
-                      <p className="mt-1 text-[10.5px] text-muted">
+                      <p className="mt-1 text-[0.8125rem] text-muted">
                         Based on {weather.matched_days} matched days
                       </p>
                     </div>
-                    <dl className="mt-3 space-y-2 text-[11.5px]">
+                    <dl className="mt-3 space-y-2 text-[0.8125rem]">
                       <div className="flex items-center justify-between gap-2">
                         <dt className="text-muted">Rainy days (≥ 5 mm)</dt>
                         <dd className="font-medium text-ink">
@@ -548,12 +547,12 @@ export default function AnalyticsPage() {
                         </dd>
                       </div>
                     </dl>
-                    <p className="mt-3 text-[10.5px] leading-4 text-muted">{weather.note}</p>
+                    <p className="mt-3 text-[0.8125rem] leading-4 text-muted">{weather.note}</p>
                   </>
                 )}
-                <p className="mt-3 text-[10px] text-muted">
+                <p className="mt-3 text-[0.8125rem] text-muted">
                   Weather series:{" "}
-                  <span className="font-medium text-[#475467]">
+                  <span className="font-medium text-ink-soft">
                     {!weather?.available
                       ? "no observations available"
                       : weatherIsDemo
@@ -563,7 +562,7 @@ export default function AnalyticsPage() {
                 </p>
                 <Link
                   to="/data-sources"
-                  className="mt-2 inline-block text-[11px] font-medium text-accent hover:text-accent-dark"
+                  className="mt-2 inline-block text-[0.8125rem] font-medium text-accent hover:text-accent-dark"
                 >
                   Weather source details →
                 </Link>
@@ -609,7 +608,7 @@ export default function AnalyticsPage() {
                     axisLine={false}
                     width={32}
                   />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "#F5F6F8" }} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-muted)" }} />
                   <Bar dataKey="resolved" name="Resolved" stackId="status" fill={STATUS_COLORS.resolved} maxBarSize={24} />
                   <Bar dataKey="active" name="Active" stackId="status" fill={STATUS_COLORS.active} maxBarSize={24} />
                   <Bar

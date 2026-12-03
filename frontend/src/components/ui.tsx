@@ -19,16 +19,25 @@ export function cx(...classes: Array<string | false | null | undefined>): string
 }
 
 export const inputClass =
-  "h-9 w-full rounded-md border border-line bg-white px-3 text-[13px] text-ink placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/10";
+  "h-10 w-full rounded-lg border border-line bg-surface px-3 text-[0.875rem] text-ink placeholder:text-subtle transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15";
 
 export const selectClass =
-  "h-9 w-full appearance-none rounded-md border border-line bg-white px-3 pr-8 text-[13px] text-ink transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/10";
+  "h-10 w-full appearance-none rounded-lg border border-line bg-surface px-3 pr-8 text-[0.875rem] text-ink transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "ghost";
   size?: "sm" | "md";
   loading?: boolean;
 }
+
+const buttonBase =
+  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,color,border-color,transform] duration-150 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50";
+
+const buttonVariants = {
+  primary: "bg-accent text-accent-contrast hover:bg-accent-dark",
+  secondary: "border border-line bg-surface text-ink hover:bg-surface-muted",
+  ghost: "text-muted hover:bg-surface-muted hover:text-ink",
+};
 
 export function Button({
   variant = "primary",
@@ -42,11 +51,9 @@ export function Button({
   return (
     <button
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50",
-        size === "sm" ? "h-8 px-3 text-[12px]" : "h-9 px-4 text-[13px]",
-        variant === "primary" && "bg-accent text-white hover:bg-accent-dark",
-        variant === "secondary" && "border border-line bg-white text-ink hover:bg-canvas",
-        variant === "ghost" && "text-muted hover:bg-canvas hover:text-ink",
+        buttonBase,
+        size === "sm" ? "h-9 px-3 text-[0.8125rem]" : "h-10 px-4 text-[0.875rem]",
+        buttonVariants[variant],
         className,
       )}
       disabled={disabled || loading}
@@ -75,11 +82,9 @@ export function ButtonLink({
     <Link
       to={to}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/30",
-        size === "sm" ? "h-8 px-3 text-[12px]" : "h-9 px-4 text-[13px]",
-        variant === "primary" && "bg-accent text-white hover:bg-accent-dark",
-        variant === "secondary" && "border border-line bg-white text-ink hover:bg-canvas",
-        variant === "ghost" && "text-muted hover:bg-canvas hover:text-ink",
+        buttonBase,
+        size === "sm" ? "h-9 px-3 text-[0.8125rem]" : "h-10 px-4 text-[0.875rem]",
+        buttonVariants[variant],
         className,
       )}
     >
@@ -112,7 +117,7 @@ export function Badge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.8125rem] font-medium leading-5",
         className,
       )}
     >
@@ -142,8 +147,8 @@ export function OriginBadge({ origin }: { origin: Origin }) {
     <Badge
       className={
         origin === "demo"
-          ? "border-[#D0D5DD] bg-[#F9FAFB] text-[#475467]"
-          : "border-[#B2DDFF] bg-[#EFF8FF] text-[#175CD3]"
+          ? "border-line bg-surface-muted text-ink-soft"
+          : "border-info-line bg-info-soft text-info"
       }
     >
       {origin === "demo" ? "Demo" : "Live"}
@@ -163,18 +168,14 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        {eyebrow && (
-          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">
-            {eyebrow}
-          </div>
-        )}
-        <h1 className="text-[23px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+    <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        {eyebrow && <div className="mb-1.5 text-[0.8125rem] font-medium text-muted">{eyebrow}</div>}
+        <h1 className="text-[1.625rem] font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-[1.75rem]">
           {title}
         </h1>
         {description && (
-          <p className="mt-1.5 max-w-3xl text-[13px] leading-5 text-muted">{description}</p>
+          <p className="mt-2 max-w-2xl text-[0.875rem] leading-6 text-muted">{description}</p>
         )}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -197,14 +198,14 @@ export function StatCard({
 }) {
   return (
     <div className={cx("rounded-card border border-line bg-surface px-4 py-4 shadow-card", className)}>
-      <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
+      <div className="flex items-center gap-2 text-[0.8125rem] font-medium text-muted">
         {accent && <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} />}
         {label}
       </div>
-      <div className="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.03em] text-ink tabular-nums">
+      <div className="mt-2 text-[1.75rem] font-semibold leading-8 tracking-[-0.03em] text-ink tabular-nums">
         {value}
       </div>
-      {meta && <div className="mt-1 text-[12px] leading-4 text-muted">{meta}</div>}
+      {meta && <div className="mt-1 text-[0.8125rem] leading-5 text-muted">{meta}</div>}
     </div>
   );
 }
@@ -223,12 +224,12 @@ export function EmptyState({
   return (
     <div
       className={cx(
-        "flex flex-col items-center justify-center rounded-md border border-dashed border-line bg-[#FAFBFC] text-center",
-        compact ? "px-4 py-6" : "px-6 py-12",
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted text-center",
+        compact ? "px-4 py-7" : "px-6 py-14",
       )}
     >
-      <p className="text-[13px] font-medium text-ink">{title}</p>
-      <p className="mt-1 max-w-md text-[12px] leading-5 text-muted">{description}</p>
+      <p className="text-[0.875rem] font-medium text-ink">{title}</p>
+      <p className="mt-1 max-w-md text-[0.8125rem] leading-5 text-muted">{description}</p>
       {action && <div className="mt-3">{action}</div>}
     </div>
   );
@@ -244,12 +245,12 @@ export function ErrorState({
   title?: string;
 }) {
   return (
-    <div className="rounded-card border border-[#FECDCA] bg-[#FFFCFC] px-5 py-6">
+    <div className="rounded-card border border-danger-line bg-danger-soft/40 px-5 py-6">
       <div className="flex items-start gap-3">
-        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B42318]" aria-hidden="true" />
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
         <div>
-          <p className="text-[13px] font-medium text-ink">{title}</p>
-          <p className="mt-1 text-[12px] leading-5 text-muted">{message}</p>
+          <p className="text-[0.875rem] font-medium text-ink">{title}</p>
+          <p className="mt-1 text-[0.8125rem] leading-5 text-ink-soft">{message}</p>
           {onRetry && (
             <Button variant="secondary" size="sm" className="mt-3" onClick={onRetry}>
               Try again
@@ -266,7 +267,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
-  return <div className={cx("animate-pulse rounded bg-[#EDEFF2]", className)} style={style} />;
+  return <div className={cx("animate-pulse rounded-lg bg-line/70", className)} style={style} />;
 }
 
 export function ChartSkeleton() {
@@ -311,14 +312,11 @@ export function Field({
 }) {
   return (
     <div className={className}>
-      <label
-        htmlFor={htmlFor}
-        className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.05em] text-muted"
-      >
+      <label htmlFor={htmlFor} className="mb-1.5 block text-[0.8125rem] font-medium text-ink-soft">
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1.5 text-[11px] leading-4 text-muted">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[0.8125rem] leading-5 text-muted">{hint}</p>}
     </div>
   );
 }
@@ -336,7 +334,7 @@ export function Pagination({
 }) {
   return (
     <div className="flex flex-col gap-2 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-[12px] text-muted">
+      <p className="text-[0.8125rem] text-muted">
         Page {page} of {pages} · {total.toLocaleString("en-IN")} records
       </p>
       <div className="flex items-center gap-2">
@@ -400,19 +398,21 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="relative w-full max-w-md rounded-card border border-line bg-white shadow-panel animate-fade-in"
+        className="relative w-full max-w-lg rounded-2xl border border-line bg-surface shadow-panel animate-fade-in"
       >
         <div className="flex items-start justify-between border-b border-line px-5 py-4">
           <div>
-            <h2 id="modal-title" className="text-[15px] font-semibold text-ink">
+            <h2 id="modal-title" className="text-[1rem] font-semibold text-ink">
               {title}
             </h2>
-            {description && <p className="mt-1 text-[12px] leading-5 text-muted">{description}</p>}
+            {description && (
+              <p className="mt-1 text-[0.8125rem] leading-5 text-muted">{description}</p>
+            )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="-mr-1 rounded p-1 text-muted hover:bg-canvas hover:text-ink"
+            className="-mr-1 rounded-lg p-1 text-muted hover:bg-surface-muted hover:text-ink"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -431,20 +431,18 @@ export function DemoNotice({
 }) {
   if (!dataset.demo) return null;
   return (
-    <div className="mb-5 flex flex-col gap-2 rounded-card border border-[#D1E0FF] bg-[#F5F8FF] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-start gap-2.5">
-        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-        <p className="text-[12px] leading-5 text-[#344054]">
-          <span className="font-medium text-ink">Demonstration data is included.</span>{" "}
-          {dataset.demo.toLocaleString("en-IN")} of {dataset.total.toLocaleString("en-IN")} records
-          are synthetic samples for academic evaluation. Live records are labelled by source.
-        </p>
-      </div>
+    <div className="mb-5 flex flex-col gap-2 rounded-xl border border-info-line bg-info-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-[0.8125rem] leading-5 text-ink-soft">
+        <span className="font-medium text-ink">
+          {dataset.demo.toLocaleString("en-IN")} demo records
+        </span>{" "}
+        are included for evaluation. Live records are labelled by source.
+      </p>
       <Link
         to="/data-sources"
-        className="shrink-0 text-[12px] font-medium text-accent hover:text-accent-dark"
+        className="shrink-0 text-[0.8125rem] font-medium text-info hover:underline"
       >
-        Review data sources →
+        View sources
       </Link>
     </div>
   );
@@ -465,7 +463,7 @@ export function SegmentedControl<T extends string | number>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="inline-flex rounded-md border border-line bg-white p-0.5"
+      className="inline-flex rounded-lg border border-line bg-surface p-0.5"
     >
       {options.map((option) => (
         <button
@@ -474,7 +472,7 @@ export function SegmentedControl<T extends string | number>({
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
           className={cx(
-            "rounded px-2.5 py-1 text-[12px] font-medium transition-colors",
+            "rounded-md px-3 py-1.5 text-[0.8125rem] font-medium transition-colors",
             value === option.value
               ? "bg-accent-soft text-accent"
               : "text-muted hover:text-ink",
@@ -499,8 +497,8 @@ export function SectionTitle({
   return (
     <div className="flex items-start justify-between gap-4 px-4 pb-3 pt-4">
       <div>
-        <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
-        {description && <p className="mt-0.5 text-[11px] leading-4 text-muted">{description}</p>}
+        <h2 className="text-[0.9375rem] font-semibold text-ink">{title}</h2>
+        {description && <p className="mt-1 text-[0.8125rem] leading-5 text-muted">{description}</p>}
       </div>
       {action}
     </div>

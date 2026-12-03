@@ -58,14 +58,14 @@ export default function PlatformAnalyticsPage() {
     trackEvent("feature_use", { metadata: { feature: "platform_analytics_range", days: value } });
   };
 
-  const maxPageViews = Math.max(1, ...(data?.top_pages.map((page) => page.views) ?? [1]));
+  const topPages = data?.top_pages.slice(0, 6) ?? [];
+  const maxPageViews = Math.max(1, ...(topPages.map((page) => page.views) ?? [1]));
 
   return (
     <>
       <PageHeader
-        eyebrow="Analyse"
-        title="Platform analytics"
-        description="First-party usage analytics collected by UrbanFlow itself: visits, searches, map interactions and feature usage. No personal identifiers are collected."
+        title="Platform usage"
+        description="First-party usage of this application. No personal identifiers are collected."
         actions={
           <SegmentedControl
             options={RANGES}
@@ -115,7 +115,7 @@ export default function PlatformAnalyticsPage() {
               label="Page views"
               value={formatNumber(data.totals.page_views)}
               meta={`Across ${days} days`}
-              accent="#1D4ED8"
+              accent="var(--chart-line)"
             />
             <StatCard
               label="Searches"
@@ -151,12 +151,12 @@ export default function PlatformAnalyticsPage() {
               />
             </Card>
           ) : (
-            <div className="mt-4 grid gap-4 xl:grid-cols-12">
+            <div className="mt-4 grid items-start gap-4 xl:grid-cols-12">
               <ChartCard
                 title="Page views over time"
                 description="Daily page views and unique sessions"
                 className="xl:col-span-8"
-                height={280}
+                height={360}
                 available={true}
               >
                 <ResponsiveContainer width="100%" height="100%">
@@ -185,9 +185,9 @@ export default function PlatformAnalyticsPage() {
                       type="monotone"
                       dataKey="page_views"
                       name="Page views"
-                      stroke="#1D4ED8"
+                      stroke="var(--chart-line)"
                       strokeWidth={2}
-                      fill="#DBEAFE"
+                      fill="var(--chart-line-soft)"
                       fillOpacity={0.45}
                       dot={false}
                     />
@@ -210,7 +210,7 @@ export default function PlatformAnalyticsPage() {
                   title="Most visited pages"
                   description="Page views by route in this window"
                 />
-                {data.top_pages.length === 0 ? (
+                {topPages.length === 0 ? (
                   <div className="px-4 pb-4">
                     <EmptyState
                       title="No page views yet"
@@ -220,21 +220,21 @@ export default function PlatformAnalyticsPage() {
                   </div>
                 ) : (
                   <ul className="space-y-2.5 px-4 pb-4">
-                    {data.top_pages.map((page) => (
+                    {topPages.map((page) => (
                       <li key={page.path}>
-                        <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                        <div className="flex items-center justify-between gap-2 text-[0.8125rem]">
                           <span className="truncate font-medium text-ink">
                             {pageLabel(page.path)}
                           </span>
                           <span className="shrink-0 tabular-nums text-muted">{page.views}</span>
                         </div>
-                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#F2F4F7]">
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted">
                           <div
                             className="h-full rounded-full bg-accent"
                             style={{ width: `${Math.max(4, (page.views / maxPageViews) * 100)}%` }}
                           />
                         </div>
-                        <p className="mt-0.5 truncate text-[9.5px] text-[#98A2B3]">{page.path}</p>
+                        <p className="mt-0.5 truncate text-[0.8125rem] text-subtle">{page.path}</p>
                       </li>
                     ))}
                   </ul>
@@ -261,8 +261,8 @@ export default function PlatformAnalyticsPage() {
                         key={search.query}
                         className="flex items-center justify-between gap-3 px-4 py-2.5"
                       >
-                        <span className="truncate text-[12px] text-[#344054]">{search.query}</span>
-                        <span className="shrink-0 rounded-full border border-line bg-[#FAFBFC] px-2 py-0.5 text-[10px] tabular-nums text-muted">
+                        <span className="truncate text-[0.8125rem] text-ink-soft">{search.query}</span>
+                        <span className="shrink-0 rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[0.8125rem] tabular-nums text-muted">
                           {search.count}
                         </span>
                       </li>
@@ -302,11 +302,11 @@ export default function PlatformAnalyticsPage() {
                             value.length > 20 ? `${value.slice(0, 19)}…` : value
                           }
                         />
-                        <Tooltip content={<ChartTooltip />} cursor={{ fill: "#F5F6F8" }} />
+                        <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-muted)" }} />
                         <Bar
                           dataKey="count"
                           name="Events"
-                          fill="#1D4ED8"
+                          fill="var(--chart-line)"
                           radius={[0, 4, 4, 0]}
                           barSize={12}
                         />
@@ -336,13 +336,13 @@ export default function PlatformAnalyticsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedId(incident.id)}
-                          className="w-full px-4 py-2.5 text-left transition-colors hover:bg-[#FAFBFC]"
+                          className="w-full px-4 py-2.5 text-left transition-colors hover:bg-surface-muted"
                         >
                           <div className="flex items-start justify-between gap-3">
-                            <p className="text-[12px] font-medium leading-4 text-ink">
+                            <p className="text-[0.8125rem] font-medium leading-4 text-ink">
                               {incident.title}
                             </p>
-                            <span className="shrink-0 text-[10.5px] tabular-nums text-muted">
+                            <span className="shrink-0 text-[0.8125rem] tabular-nums text-muted">
                               {incident.views} views
                             </span>
                           </div>
@@ -350,7 +350,7 @@ export default function PlatformAnalyticsPage() {
                             {incident.category && (
                               <CategoryBadge category={incident.category} />
                             )}
-                            <span className="text-[10px] text-muted">
+                            <span className="text-[0.8125rem] text-muted">
                               {incident.location_name ?? "Location not reported"}
                             </span>
                           </div>
@@ -364,12 +364,12 @@ export default function PlatformAnalyticsPage() {
               <Card className="xl:col-span-12">
                 <div className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-[12px] font-medium text-ink">Privacy note</p>
-                    <p className="mt-0.5 max-w-3xl text-[11px] leading-5 text-muted">
+                    <p className="text-[0.8125rem] font-medium text-ink">Privacy note</p>
+                    <p className="mt-0.5 max-w-3xl text-[0.8125rem] leading-5 text-muted">
                       {data.privacy_note}
                     </p>
                   </div>
-                  <p className="shrink-0 text-[10.5px] text-muted">
+                  <p className="shrink-0 text-[0.8125rem] text-muted">
                     {formatNumber(data.totals.events)} events · generated{" "}
                     {relativeTime(data.generated_at)}
                   </p>

@@ -4,23 +4,39 @@
 
 @layer base {
   html {
+    font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  html[data-text-scale="sm"] {
+    font-size: 14.5px;
+  }
+
+  html[data-text-scale="lg"] {
+    font-size: 17.5px;
   }
 
   body {
     @apply bg-canvas font-sans text-ink;
     min-width: 320px;
+    transition: background-color 240ms ease, color 240ms ease;
   }
 
   ::selection {
-    background: #dbe7ff;
-    color: #171a1f;
+    background: rgb(var(--accent-soft));
+    color: rgb(var(--ink));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
   }
 
   input[type="date"]::-webkit-calendar-picker-indicator {
-    opacity: 0.45;
+    opacity: 0.5;
     cursor: pointer;
   }
 }
@@ -28,36 +44,54 @@
 .leaflet-container {
   background: #eef1f4;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   z-index: 0;
 }
 
+.dark .leaflet-container {
+  background: #0f1412;
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.8);
+}
+
 .leaflet-tooltip.urbanflow-tooltip {
-  padding: 7px 9px;
-  border: 1px solid #e5e7eb;
-  border-radius: 7px;
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.12);
+  padding: 8px 10px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 8px;
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
+  box-shadow: var(--shadow-panel);
 }
 
 .leaflet-tooltip-top.urbanflow-tooltip::before {
-  border-top-color: #ffffff;
+  border-top-color: rgb(var(--surface));
 }
 
 .leaflet-control-attribution {
-  font-size: 9px;
-  color: #667085;
-  background: rgba(255, 255, 255, 0.88) !important;
+  font-size: 10px;
+  color: rgb(var(--muted));
+  background: rgb(var(--surface) / 0.9) !important;
+}
+
+.leaflet-bar {
+  border-color: rgb(var(--line)) !important;
+  box-shadow: var(--shadow-card) !important;
 }
 
 .leaflet-bar a {
-  color: #344054;
+  color: rgb(var(--ink-soft));
+  background: rgb(var(--surface));
 }
 
-/* Thin, neutral scrollbars for the detail drawer and data panels. */
+.leaflet-bar a:hover {
+  background: rgb(var(--surface-muted));
+}
+
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d0d5dd transparent;
+  scrollbar-color: rgb(var(--line)) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -66,10 +100,34 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #d0d5dd;
+  background: rgb(var(--line));
   border-radius: 999px;
 }
 
 *::-webkit-scrollbar-track {
   background: transparent;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

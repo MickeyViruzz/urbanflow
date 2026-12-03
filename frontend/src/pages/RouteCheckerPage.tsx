@@ -1,28 +1,23 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeftRight, Route as RouteIcon } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, MapPin, Route as RouteIcon } from "lucide-react";
 import { IncidentDrawer } from "../components/IncidentDrawer";
 import { TrafficMap, type MapRoute } from "../components/TrafficMap";
 import {
+  Badge,
   Button,
   Card,
   CategoryBadge,
   EmptyState,
   ErrorState,
   Field,
-  OriginBadge,
   PageHeader,
-  SectionTitle,
   Spinner,
   StatusBadge,
   inputClass,
 } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { trackEvent } from "../lib/analytics";
-import {
-  formatDistance,
-  formatDuration,
-  formatNumber,
-} from "../lib/format";
+import { formatDistance, formatDuration, formatNumber } from "../lib/format";
 import type { RouteResponse } from "../lib/types";
 import { useApiResource } from "../lib/useApi";
 
@@ -32,6 +27,11 @@ const QUICK_ROUTES: [string, string][] = [
   ["Dadar", "Bandra-Kurla Complex"],
   ["Borivali", "Andheri East"],
 ];
+
+function providerLabel(result: RouteResponse) {
+  if (result.context.routing_provider === "mappls") return "Mappls";
+  return result.context.routing_fallback ? "OSRM fallback" : "OSRM";
+}
 
 export default function RouteCheckerPage() {
   const [origin, setOrigin] = useState("");
@@ -102,14 +102,14 @@ export default function RouteCheckerPage() {
     ? [
         {
           coordinates: result.route.geometry,
-          color: "#1D4ED8",
+          color: "#14B8A6",
           weight: 5,
         },
         ...(result.suggested_alternative
           ? [
               {
                 coordinates: result.suggested_alternative.geometry,
-                color: "#067647",
+                color: "#12B76A",
                 weight: 4,
                 dashed: true,
               },
@@ -121,15 +121,14 @@ export default function RouteCheckerPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Operations"
-        title="Route disruption checker"
-        description="Compare a calculated Mumbai route with the disruptions UrbanFlow has collected. Incident checks use a geographic corridor around the route, not live traffic feeds."
+        title="Route check"
+        description="See reported disruptions on a route across Mumbai."
       />
 
-      <Card className="mb-4 px-4 py-4">
+      <Card className="mb-5 px-4 py-4 sm:px-5">
         <form onSubmit={submit}>
           <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr_auto] md:items-end">
-            <Field label="Starting location" htmlFor="route-origin">
+            <Field label="From" htmlFor="route-origin">
               <input
                 id="route-origin"
                 className={inputClass}
@@ -145,15 +144,15 @@ export default function RouteCheckerPage() {
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="h-9 w-9 px-0"
+                className="h-10 w-10 px-0"
                 onClick={swap}
                 aria-label="Swap starting location and destination"
                 title="Swap locations"
               >
-                <ArrowLeftRight className="h-3.5 w-3.5" />
+                <ArrowLeftRight className="h-4 w-4" />
               </Button>
             </div>
-            <Field label="Destination" htmlFor="route-destination">
+            <Field label="To" htmlFor="route-destination">
               <input
                 id="route-destination"
                 className={inputClass}
@@ -164,7 +163,7 @@ export default function RouteCheckerPage() {
                 autoComplete="off"
               />
             </Field>
-            <Button type="submit" loading={loading} className="h-9">
+            <Button type="submit" loading={loading} className="h-10">
               Check route
             </Button>
           </div>
@@ -174,39 +173,32 @@ export default function RouteCheckerPage() {
             ))}
           </datalist>
 
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="md:hidden"
+              onClick={swap}
+              aria-label="Swap starting location and destination"
+            >
+              <ArrowLeftRight className="h-4 w-4" />
+              Swap
+            </Button>
+            <span className="text-[0.8125rem] font-medium text-muted">Try</span>
+            {QUICK_ROUTES.map(([from, to]) => (
+              <button
+                key={`${from}-${to}`}
                 type="button"
-                variant="secondary"
-                size="sm"
-                className="md:hidden"
-                onClick={swap}
-                aria-label="Swap starting location and destination"
+                onClick={() => useQuickRoute(from, to)}
+                className="rounded-full border border-line bg-surface px-3 py-1.5 text-[0.8125rem] text-ink-soft transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent"
               >
-                <ArrowLeftRight className="h-3.5 w-3.5" />
-                Swap
-              </Button>
-              <span className="mr-1 text-[10.5px] uppercase tracking-[0.05em] text-muted">
-                Try
-              </span>
-              {QUICK_ROUTES.map(([from, to]) => (
-                <button
-                  key={`${from}-${to}`}
-                  type="button"
-                  onClick={() => useQuickRoute(from, to)}
-                  className="rounded-full border border-line bg-white px-2.5 py-1 text-[10.5px] text-[#475467] transition-colors hover:border-[#B2DDFF] hover:bg-[#F5F8FF] hover:text-accent"
-                >
-                  {from} → {to}
-                </button>
-              ))}
-            </div>
-            <p className="text-[10.5px] text-muted">
-              Coverage: Mumbai region. Route calculated by OSRM.
-            </p>
+                {from} <ArrowRight className="inline h-3 w-3" /> {to}
+              </button>
+            ))}
           </div>
           {validationError && (
-            <p className="mt-2 text-[11.5px] text-[#B42318]">{validationError}</p>
+            <p className="mt-2 text-[0.8125rem] text-danger">{validationError}</p>
           )}
         </form>
       </Card>
@@ -215,10 +207,9 @@ export default function RouteCheckerPage() {
         <Card className="flex items-center gap-3 px-5 py-6">
           <Spinner />
           <div>
-            <p className="text-[13px] font-medium text-ink">Analysing the route corridor…</p>
-            <p className="mt-0.5 text-[11.5px] text-muted">
-              Geocoding both locations, requesting a route from OSRM and matching active incident
-              coordinates within the corridor.
+            <p className="text-[0.875rem] font-medium text-ink">Checking the route</p>
+            <p className="mt-0.5 text-[0.8125rem] text-muted">
+              Resolving both locations, calculating the route and matching reported disruptions.
             </p>
           </div>
         </Card>
@@ -237,73 +228,65 @@ export default function RouteCheckerPage() {
       {!loading && result && (
         <div className="space-y-4" aria-live="polite">
           <div
-            className={`rounded-card border px-4 py-3.5 ${
+            className={`rounded-xl border px-4 py-3.5 sm:px-5 ${
               result.disruptions.length > 0
-                ? "border-[#FEDF89] bg-[#FFFCF5]"
-                : "border-[#B2DDFF] bg-[#F5F8FF]"
+                ? "border-warning-line bg-warning-soft/40"
+                : "border-success-line bg-success-soft/40"
             }`}
           >
-            <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <p className="text-[12.5px] font-semibold text-ink">
-                  {result.disruptions.length > 0
-                    ? `${result.disruptions.length} reported disruption${
-                        result.disruptions.length === 1 ? "" : "s"
-                      } near this route`
-                    : "No matching disruption found in the collected dataset"}
-                </p>
-                <p className="mt-1 max-w-3xl text-[11.5px] leading-5 text-[#475467]">
-                  {result.message}
-                </p>
-              </div>
-              <span className="shrink-0 text-[10px] font-medium uppercase tracking-[0.05em] text-muted">
-                Corridor {result.context.corridor_m} m
-              </span>
+            <p className="text-[0.9375rem] font-semibold text-ink">
+              {result.disruptions.length > 0
+                ? `${result.disruptions.length} reported disruption${
+                    result.disruptions.length === 1 ? "" : "s"
+                  } on this route`
+                : "No reported disruption found"}
+            </p>
+            <p className="mt-1 text-[0.8125rem] leading-5 text-ink-soft">
+              {result.disruptions.length > 0
+                ? "Based on records already collected by UrbanFlow."
+                : "This does not confirm the road is clear. Official advisories may be missing or delayed."}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-xl border border-line bg-surface px-4 py-3.5 shadow-card">
+              <p className="text-[0.8125rem] text-muted">Distance</p>
+              <p className="mt-1 whitespace-nowrap text-[1.125rem] font-semibold tabular-nums text-ink sm:text-[1.375rem]">
+                {formatDistance(result.route.distance_m)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-line bg-surface px-4 py-3.5 shadow-card">
+              <p className="text-[0.8125rem] text-muted">Est. time</p>
+              <p className="mt-1 whitespace-nowrap text-[1.125rem] font-semibold tabular-nums text-ink sm:text-[1.375rem]">
+                {formatDuration(result.route.duration_s)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-line bg-surface px-4 py-3.5 shadow-card">
+              <p className="text-[0.8125rem] text-muted">Disruptions</p>
+              <p className="mt-1 whitespace-nowrap text-[1.125rem] font-semibold tabular-nums text-ink sm:text-[1.375rem]">
+                {formatNumber(result.disruptions.length)}
+              </p>
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-card border border-line bg-white px-4 py-3.5 shadow-card">
-              <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted">
-                Route distance
-              </p>
-              <p className="mt-1.5 text-[21px] font-semibold tabular-nums text-ink">
-                {formatDistance(result.route.distance_m)}
-              </p>
-              <p className="mt-0.5 text-[10.5px] text-muted">Calculated road network distance</p>
-            </div>
-            <div className="rounded-card border border-line bg-white px-4 py-3.5 shadow-card">
-              <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted">
-                OSRM duration estimate
-              </p>
-              <p className="mt-1.5 text-[21px] font-semibold tabular-nums text-ink">
-                {formatDuration(result.route.duration_s)}
-              </p>
-              <p className="mt-0.5 text-[10.5px] text-muted">Free-flow estimate, not live traffic</p>
-            </div>
-            <div className="rounded-card border border-line bg-white px-4 py-3.5 shadow-card">
-              <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted">
-                Incidents near route
-              </p>
-              <p className="mt-1.5 text-[21px] font-semibold tabular-nums text-ink">
-                {formatNumber(result.disruptions.length)}
-              </p>
-              <p className="mt-0.5 text-[10.5px] text-muted">
-                Within {result.context.corridor_m} m of the travel corridor
-              </p>
-            </div>
-            <div className="rounded-card border border-line bg-white px-4 py-3.5 shadow-card">
-              <p className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted">
-                Records considered
-              </p>
-              <p className="mt-1.5 text-[21px] font-semibold tabular-nums text-ink">
-                {formatNumber(result.context.incidents_considered)}
-              </p>
-              <p className="mt-0.5 text-[10.5px] text-muted">
-                {formatNumber(result.context.dataset_origins.live)} live ·{" "}
-                {formatNumber(result.context.dataset_origins.demo)} demo
-              </p>
-            </div>
+          <div className="flex flex-col gap-1 border-y border-line py-3 text-[0.8125rem] sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex min-w-0 items-center gap-2 text-ink-soft">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" />
+              <span className="truncate">{result.origin.display_name}</span>
+              <ArrowRight className="h-3 w-3 shrink-0 text-subtle" />
+              <span className="truncate">{result.destination.display_name}</span>
+            </p>
+            <Badge
+              className={
+                result.context.routing_provider === "mappls"
+                  ? "border-success-line bg-success-soft text-success"
+                  : result.context.routing_fallback
+                    ? "border-warning-line bg-warning-soft text-warning"
+                    : "border-line bg-surface-muted text-ink-soft"
+              }
+            >
+              {providerLabel(result)}
+            </Badge>
           </div>
 
           <div className="grid gap-4 xl:grid-cols-12">
@@ -315,245 +298,104 @@ export default function RouteCheckerPage() {
                 fitRoutes
                 onSelect={setSelectedId}
               />
-              <div className="mt-2 flex flex-col gap-1 text-[10.5px] leading-4 text-muted sm:flex-row sm:items-center sm:justify-between">
-                <p>
-                  <span className="font-medium text-[#344054]">Solid blue</span>: calculated route ·{" "}
-                  <span className="font-medium text-[#067647]">dashed green</span>: suggested
-                  alternative (if returned) · markers: reported disruptions.
-                </p>
-                <p className="shrink-0">
-                  {result.origin.geocode_source === "gazetteer" ? "Locality lookup" : "Nominatim"} ·{" "}
-                  {result.context.routing_engine}
-                </p>
-              </div>
+              <p className="mt-2 text-[0.8125rem] leading-5 text-muted">
+                Blue line: calculated route. Green dashed line: alternative with fewer reported
+                disruptions, when available. Markers are reported incidents, not live closures.
+              </p>
             </div>
 
             <div className="space-y-4 xl:col-span-4">
-              <Card>
-                <SectionTitle title="Route endpoints" description="Resolved by the geocoder" />
-                <dl className="px-4 pb-4 text-[11.5px]">
-                  <div className="border-b border-line pb-2.5">
-                    <dt className="text-[10px] font-medium uppercase tracking-[0.05em] text-muted">
-                      From
-                    </dt>
-                    <dd className="mt-1 leading-5 text-ink">{result.origin.display_name}</dd>
+              <Card className="overflow-hidden">
+                <div className="border-b border-line px-4 py-3">
+                  <h2 className="text-[0.9375rem] font-semibold text-ink">Along the route</h2>
+                  <p className="mt-0.5 text-[0.8125rem] text-muted">
+                    Reported disruptions near the line
+                  </p>
+                </div>
+                {result.disruptions.length === 0 ? (
+                  <div className="p-4">
+                    <EmptyState
+                      title="Nothing matched"
+                      description="No collected record falls near this route. Check official advisories before travelling."
+                      compact
+                    />
                   </div>
-                  <div className="pt-2.5">
-                    <dt className="text-[10px] font-medium uppercase tracking-[0.05em] text-muted">
-                      To
-                    </dt>
-                    <dd className="mt-1 leading-5 text-ink">{result.destination.display_name}</dd>
-                  </div>
-                </dl>
+                ) : (
+                  <ul className="max-h-[360px] divide-y divide-line overflow-y-auto">
+                    {result.disruptions.map((incident) => (
+                      <li key={incident.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(incident.id)}
+                          className="w-full px-4 py-3 text-left transition-colors hover:bg-surface-muted"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="text-[0.8125rem] font-medium leading-5 text-ink">
+                              {incident.title}
+                            </p>
+                            <StatusBadge status={incident.status} />
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                            <CategoryBadge category={incident.category} />
+                            <span className="text-[0.8125rem] text-muted">
+                              {incident.location_name ?? "Location not reported"}
+                            </span>
+                            <span className="text-[0.8125rem] text-subtle">
+                              {formatDistance(incident.distance_from_route_m)} away
+                            </span>
+                          </div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Card>
 
               {result.suggested_alternative ? (
-                <Card className="border-[#ABEFC6]">
-                  <div className="px-4 pb-4 pt-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#067647]">
-                        Suggested alternative
-                      </p>
-                      <span className="rounded-full border border-[#ABEFC6] bg-[#ECFDF3] px-2 py-0.5 text-[10px] font-medium text-[#067647]">
-                        Fewer recorded hazards
-                      </span>
-                    </div>
+                <Card className="border-success-line">
+                  <div className="px-4 py-4">
+                    <p className="text-[0.8125rem] font-medium text-success">Alternative route</p>
                     <div className="mt-2 flex items-baseline gap-3">
-                      <span className="text-[20px] font-semibold tabular-nums text-ink">
+                      <span className="text-[1.25rem] font-semibold tabular-nums text-ink">
                         {formatDistance(result.suggested_alternative.distance_m)}
                       </span>
-                      <span className="text-[11.5px] text-muted">
+                      <span className="text-[0.8125rem] text-muted">
                         {formatDuration(result.suggested_alternative.duration_s)} estimate
                       </span>
                     </div>
-                    <p className="mt-1.5 text-[11.5px] leading-5 text-[#475467]">
-                      OSRM returned this route as an alternative, with{" "}
-                      {result.suggested_alternative.hazard_count} recorded disruption
-                      {result.suggested_alternative.hazard_count === 1 ? "" : "s"} within the
-                      corridor — fewer than the primary route.
-                    </p>
-                    <p className="mt-2 rounded border border-line bg-[#FAFBFC] px-2.5 py-2 text-[10.5px] leading-4 text-muted">
-                      This is a routing-engine suggestion based on stored incident locations. It is
-                      not an official diversion or a guarantee of faster travel.
+                    <p className="mt-2 text-[0.8125rem] leading-5 text-ink-soft">
+                      {result.suggested_alternative.hazard_count} reported disruption
+                      {result.suggested_alternative.hazard_count === 1 ? "" : "s"} near this
+                      alternative, fewer than the primary route.
                     </p>
                   </div>
                 </Card>
               ) : (
-                <Card>
-                  <div className="px-4 py-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">
-                      Suggested alternative
-                    </p>
-                    <p className="mt-2 text-[11.5px] leading-5 text-[#475467]">
-                      {result.alternatives.length > 0
-                        ? `The routing service returned ${result.alternatives.length} alternative route${
-                            result.alternatives.length === 1 ? "" : "s"
-                          }, but none had fewer recorded disruptions than the primary route.`
-                        : "The routing service did not return an alternative route for this trip. No alternative is shown rather than inventing one."}
-                    </p>
-                  </div>
-                </Card>
+                <p className="px-1 text-[0.8125rem] leading-5 text-muted">
+                  No alternative route with fewer reported disruptions is available.
+                </p>
               )}
-
-              <Card>
-                <SectionTitle
-                  title="Method & limits"
-                  description="How this result was produced"
-                />
-                <div className="px-4 pb-4">
-                  <p className="text-[11px] leading-5 text-[#475467]">
-                    {result.context.routing_note}
-                  </p>
-                  <dl className="mt-3 space-y-1 border-t border-line pt-2 text-[10.5px]">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-muted">Route corridor</dt>
-                      <dd className="font-medium text-[#475467]">
-                        {result.context.corridor_m} m
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-muted">Statuses considered</dt>
-                      <dd className="text-right font-medium capitalize text-[#475467]">
-                        {result.context.statuses_considered.join(", ")}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-muted">OSM recency window</dt>
-                      <dd className="font-medium text-[#475467]">
-                        {result.context.unknown_lookback_days} days
-                      </dd>
-                    </div>
-                  </dl>
-                  <p className="mt-2 text-[11px] leading-5 text-muted">{result.disclaimer}</p>
-                </div>
-              </Card>
             </div>
           </div>
 
-          <Card className="overflow-hidden">
-            <SectionTitle
-              title="Reported disruptions near the route"
-              description={`Records with coordinates within ${result.context.corridor_m} m of the primary route`}
-            />
-            {result.disruptions.length === 0 ? (
-              <div className="px-4 pb-4">
-                <EmptyState
-                  title="No disruption matched this corridor"
-                  description="This does not confirm that the route is clear. Only records already collected by UrbanFlow were checked; official advisories may be missing, delayed or not yet collected."
-                />
-              </div>
-            ) : (
-              <div className="overflow-x-auto border-t border-line">
-                <table className="w-full min-w-[860px] text-left">
-                  <thead>
-                    <tr className="border-b border-line bg-[#FAFBFC] text-[10px] uppercase tracking-[0.06em] text-muted">
-                      <th className="px-4 py-2.5 font-medium">Incident</th>
-                      <th className="px-4 py-2.5 font-medium">Category</th>
-                      <th className="px-4 py-2.5 font-medium">Location</th>
-                      <th className="px-4 py-2.5 font-medium">Distance from route</th>
-                      <th className="px-4 py-2.5 font-medium">Status</th>
-                      <th className="px-4 py-2.5 font-medium">Source</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {result.disruptions.map((incident) => (
-                      <tr
-                        key={incident.id}
-                        onClick={() => setSelectedId(incident.id)}
-                        className="cursor-pointer align-top transition-colors hover:bg-[#FAFBFC]"
-                      >
-                        <td className="max-w-[300px] px-4 py-3">
-                          <button
-                            type="button"
-                            className="text-left text-[12px] font-medium leading-4 text-ink hover:text-accent"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setSelectedId(incident.id);
-                            }}
-                          >
-                            {incident.title}
-                          </button>
-                          <div className="mt-1 flex items-center gap-1.5">
-                            <OriginBadge origin={incident.origin} />
-                            {incident.location_precision === "locality" && (
-                              <span className="text-[9.5px] text-[#98A2B3]">
-                                approximate locality
-                              </span>
-                            )}
-                            {incident.location_precision === "segment" && (
-                              <span className="text-[9.5px] text-[#98A2B3]">
-                                OSM segment centre
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <CategoryBadge category={incident.category} />
-                        </td>
-                        <td className="px-4 py-3 text-[11px] text-[#475467]">
-                          {incident.location_name ?? "Not reported"}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-[11px] tabular-nums text-[#475467]">
-                          {formatDistance(incident.distance_from_route_m)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusBadge status={incident.status} />
-                        </td>
-                        <td className="max-w-[160px] px-4 py-3 text-[10.5px] text-[#475467]">
-                          <span className="line-clamp-2">{incident.source_name}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-
-          <p className="flex items-center gap-1.5 text-[10.5px] leading-4 text-muted">
-            <RouteIcon className="h-3 w-3" />
-            Route geometry from OSRM. UrbanFlow does not integrate a live traffic-speed provider;
-            no fastest-route guarantee is made.
+          <p className="text-[0.8125rem] leading-5 text-muted">
+            Route by {providerLabel(result)}. Duration is a network estimate, not live traffic.
+            Always follow official diversions.{" "}
+            {result.context.routing_fallback && "Mappls was unavailable, so OSRM was used."}
           </p>
         </div>
       )}
 
       {!loading && !result && !requestError && (
-        <Card className="px-4 py-4">
-          <SectionTitle
-            title="How the corridor check works"
-            description="Mumbai coverage only"
-          />
-          <div className="grid gap-4 px-4 pb-4 md:grid-cols-3">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-accent">
-                01 · Geocode
-              </p>
-              <p className="mt-1.5 text-[11.5px] leading-5 text-[#475467]">
-                Both locations are resolved against a curated Mumbai gazetteer, with Nominatim as a
-                fallback for other Mumbai addresses.
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-accent">
-                02 · Route
-              </p>
-              <p className="mt-1.5 text-[11.5px] leading-5 text-[#475467]">
-                OSRM returns a drivable route geometry, distance and a free-flow duration estimate.
-                No live speed data is implied.
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-accent">
-                03 · Match
-              </p>
-              <p className="mt-1.5 text-[11.5px] leading-5 text-[#475467]">
-                Active, upcoming and status-unknown mapped records within 350 m of the route
-                corridor are reported. A missing match never means the road is clear.
-              </p>
-            </div>
-          </div>
-        </Card>
+        <div className="rounded-xl border border-dashed border-line bg-surface-muted px-5 py-10 text-center">
+          <RouteIcon className="mx-auto h-6 w-6 text-subtle" aria-hidden="true" />
+          <p className="mt-3 text-[0.9375rem] font-medium text-ink">
+            Enter two Mumbai locations
+          </p>
+          <p className="mx-auto mt-1 max-w-md text-[0.8125rem] leading-5 text-muted">
+            UrbanFlow will calculate a route and list the disruptions already collected near it.
+          </p>
+        </div>
       )}
 
       <IncidentDrawer

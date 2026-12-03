@@ -9,97 +9,78 @@ import {
   Route,
   Table2,
   X,
+  ArrowUpRight,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
-import { PAGE_TITLES, relativeTime } from "../lib/format";
+import { PAGE_TITLES } from "../lib/format";
 import type { MetaResponse } from "../lib/types";
+import { Brand } from "./Brand";
+import { TextSizeControl, ThemeToggle } from "./preferences";
 import { cx } from "./ui";
 
 const navigation = [
   {
-    label: "Monitor",
+    label: "Workspace",
     items: [
-      { to: "/", label: "Overview", icon: LayoutDashboard },
-      { to: "/map", label: "Traffic map", icon: Map },
-      { to: "/disruptions", label: "Road disruptions", icon: Table2 },
+      { to: "/overview", label: "Overview", icon: LayoutDashboard },
+      { to: "/map", label: "Map", icon: Map },
+      { to: "/disruptions", label: "Disruptions", icon: Table2 },
+      { to: "/analytics", label: "Analytics", icon: BarChart3 },
     ],
   },
   {
-    label: "Analyse",
+    label: "Tools",
     items: [
-      { to: "/analytics", label: "Traffic analytics", icon: BarChart3 },
-      { to: "/platform-analytics", label: "Platform analytics", icon: MousePointerClick },
-    ],
-  },
-  {
-    label: "Operations",
-    items: [
-      { to: "/route-check", label: "Route checker", icon: Route },
+      { to: "/route-check", label: "Route check", icon: Route },
       { to: "/data-sources", label: "Data pipeline", icon: Database },
     ],
   },
   {
     label: "Project",
-    items: [{ to: "/about", label: "About", icon: Info }],
+    items: [
+      { to: "/platform-analytics", label: "Platform usage", icon: MousePointerClick },
+      { to: "/about", label: "About", icon: Info },
+    ],
   },
 ];
 
-function BrandMark() {
-  return (
-    <div className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-ink" aria-hidden="true">
-      <div className="flex items-end gap-[2px]">
-        <span className="h-2 w-[3px] rounded-full bg-white/80" />
-        <span className="h-3.5 w-[3px] rounded-full bg-white" />
-        <span className="h-2.5 w-[3px] rounded-full bg-[#8FB3FF]" />
-      </div>
-    </div>
-  );
-}
-
-function SidebarContent({ meta, onNavigate }: { meta: MetaResponse | null; onNavigate?: () => void }) {
+function SidebarContent({
+  meta,
+  onNavigate,
+}: {
+  meta: MetaResponse | null;
+  onNavigate?: () => void;
+}) {
   return (
     <div className="flex h-full flex-col">
-      <Link
-        to="/"
-        onClick={onNavigate}
-        className="flex items-center gap-2.5 border-b border-line px-5 py-[15px]"
-      >
-        <BrandMark />
-        <div>
-          <div className="text-[15px] font-semibold leading-5 tracking-[-0.02em] text-ink">
-            UrbanFlow
-          </div>
-          <div className="text-[9.5px] font-medium uppercase tracking-[0.1em] text-muted">
-            Mumbai intelligence
-          </div>
-        </div>
-      </Link>
+      <div className="border-b border-line px-5 py-4">
+        <Brand />
+      </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Primary">
+      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Primary">
         {navigation.map((group) => (
-          <div key={group.label} className="mb-3.5">
-            <p className="mb-1 px-2 text-[9.5px] font-semibold uppercase tracking-[0.09em] text-[#98A2B3]">
+          <div key={group.label} className="mb-5 last:mb-0">
+            <p className="mb-1.5 px-2.5 text-[0.8125rem] font-semibold uppercase tracking-[0.12em] text-subtle">
               {group.label}
             </p>
-            <ul className="space-y-px">
+            <ul className="space-y-0.5">
               {group.items.map((item) => (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
-                    end={item.to === "/"}
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cx(
-                        "flex items-center gap-2.5 rounded-md px-2 py-[6px] text-[12.5px] transition-colors",
+                        "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[0.875rem] transition-colors",
                         isActive
                           ? "bg-accent-soft font-medium text-accent"
-                          : "text-[#475467] hover:bg-canvas hover:text-ink",
+                          : "text-ink-soft hover:bg-surface-muted hover:text-ink",
                       )
                     }
                   >
-                    <item.icon className="h-[15px] w-[15px] shrink-0" strokeWidth={1.8} />
+                    <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
                     {item.label}
                   </NavLink>
                 </li>
@@ -109,13 +90,13 @@ function SidebarContent({ meta, onNavigate }: { meta: MetaResponse | null; onNav
         ))}
       </nav>
 
-      <div className="border-t border-line px-3 py-3">
+      <div className="border-t border-line px-4 py-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 text-[10.5px] font-medium text-[#475467]">
+          <span className="flex items-center gap-1.5 text-[0.8125rem] font-medium text-ink-soft">
             <span
               className={cx(
                 "h-1.5 w-1.5 rounded-full",
-                meta ? (meta.dataset.demo > 0 ? "bg-[#B54708]" : "bg-[#067647]") : "bg-[#98A2B3]",
+                meta ? (meta.dataset.demo > 0 ? "bg-warning" : "bg-success") : "bg-subtle",
               )}
             />
             {meta ? `${meta.dataset.total.toLocaleString("en-IN")} records` : "API unavailable"}
@@ -123,21 +104,28 @@ function SidebarContent({ meta, onNavigate }: { meta: MetaResponse | null; onNav
           <Link
             to="/data-sources"
             onClick={onNavigate}
-            className="text-[10.5px] font-medium text-accent hover:text-accent-dark"
+            className="text-[0.8125rem] font-medium text-accent hover:text-accent-dark"
           >
-            Pipeline →
+            Pipeline
           </Link>
         </div>
-        <p className="mt-1 text-[9.5px] leading-4 text-[#98A2B3]">
+        <p className="mt-1 text-[0.8125rem] leading-5 text-muted">
           {meta
             ? `${meta.dataset.live.toLocaleString("en-IN")} live · ${meta.dataset.demo.toLocaleString(
                 "en-IN",
-              )} demo · updated ${relativeTime(meta.dataset.last_updated)}`
-            : "Connecting to the UrbanFlow API…"}
+              )} demo`
+            : "Waiting for the API"}
         </p>
-        <p className="mt-0.5 text-[9.5px] leading-4 text-[#B0B7C3]">
-          Academic data engineering project · Mumbai
-        </p>
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
+          <Link
+            to="/"
+            onClick={onNavigate}
+            className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-ink-soft hover:text-ink"
+          >
+            Home <ArrowUpRight className="h-3 w-3" />
+          </Link>
+          <span className="text-[0.8125rem] text-subtle">Mumbai</span>
+        </div>
       </div>
     </div>
   );
@@ -177,12 +165,12 @@ export function Layout() {
     <div className="min-h-screen bg-canvas">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[1100] focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-[13px] focus:text-ink focus:shadow-panel"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[1100] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:text-[0.875rem] focus:text-ink focus:shadow-panel"
       >
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[236px] border-r border-line bg-white lg:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] border-r border-line bg-surface lg:flex lg:flex-col">
         <SidebarContent meta={meta} />
       </aside>
 
@@ -194,11 +182,11 @@ export function Layout() {
             aria-label="Close navigation"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative h-full w-[272px] border-r border-line bg-white shadow-panel animate-fade-in">
+          <div className="relative h-full w-[280px] border-r border-line bg-surface shadow-panel animate-slide-in">
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-3 rounded p-1.5 text-muted hover:bg-canvas"
+              className="absolute right-3 top-3 rounded-lg p-1.5 text-muted hover:bg-surface-muted"
               aria-label="Close navigation"
             >
               <X className="h-4 w-4" />
@@ -208,78 +196,78 @@ export function Layout() {
         </div>
       )}
 
-      <div className="flex min-h-screen flex-col lg:pl-[236px]">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur sm:px-6">
-          <div className="flex items-center gap-3">
+      <div className="flex min-h-screen flex-col lg:pl-[248px]">
+        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-md p-1.5 text-muted hover:bg-canvas hover:text-ink lg:hidden"
+              className="rounded-lg p-1.5 text-muted hover:bg-surface-muted hover:text-ink lg:hidden"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="hidden items-center gap-2 text-[12px] sm:flex">
-              <span className="text-muted">Mumbai</span>
-              <span className="text-[#D0D5DD]">/</span>
-              <span className="font-medium text-ink">{pageTitle}</span>
+            <div className="hidden min-w-0 items-center gap-2 text-[0.8125rem] sm:flex">
+              <Link to="/" className="text-muted transition-colors hover:text-ink">
+                Home
+              </Link>
+              <span className="text-line">/</span>
+              <span className="truncate font-medium text-ink">{pageTitle}</span>
             </div>
-            <div className="text-[13px] font-semibold text-ink sm:hidden">UrbanFlow</div>
+            <Link to="/overview" className="text-[0.9375rem] font-semibold text-ink sm:hidden">
+              UrbanFlow
+            </Link>
           </div>
-          <div className="flex items-center gap-3">
-            {meta?.dataset.demo_mode ? (
-              <span className="hidden items-center gap-1.5 rounded-full border border-[#D1E0FF] bg-[#F5F8FF] px-2.5 py-1 text-[10.5px] font-medium text-[#175CD3] sm:inline-flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                Demo data included
-              </span>
-            ) : meta ? (
-              <span className="hidden items-center gap-1.5 rounded-full border border-[#ABEFC6] bg-[#ECFDF3] px-2.5 py-1 text-[10.5px] font-medium text-[#067647] sm:inline-flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#067647]" />
-                Live dataset
+
+          <div className="flex items-center gap-2">
+            {meta ? (
+              <span className="hidden items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[0.8125rem] font-medium text-ink-soft md:inline-flex">
+                <span
+                  className={cx(
+                    "h-1.5 w-1.5 rounded-full",
+                    meta.dataset.demo > 0 ? "bg-warning" : "bg-success",
+                  )}
+                />
+                {meta.dataset.demo > 0 ? "Demo + live data" : "Live data"}
               </span>
             ) : null}
-            <span className="hidden text-[11.5px] text-muted md:block">
-              {meta?.dataset.last_updated
-                ? `Incident data updated ${relativeTime(meta.dataset.last_updated)}`
-                : "Awaiting data"}
-            </span>
+            <TextSizeControl className="inline-flex" />
+            <ThemeToggle />
           </div>
         </header>
 
-        <main id="main-content" className="flex-1">
+        <main id="main-content" key={location.pathname} className="flex-1 animate-page-in">
           <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
             <Outlet />
           </div>
         </main>
 
-        <footer className="border-t border-line bg-white">
-          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-2 px-4 py-4 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <p>
-              UrbanFlow · Smart traffic &amp; road disruption intelligence ·{" "}
-              <span className="text-[#98A2B3]">Academic demonstration</span>
-            </p>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <footer className="border-t border-line bg-surface">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-2 px-4 py-4 text-[0.8125rem] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <p>UrbanFlow · Mumbai road intelligence</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Link to="/about" className="transition-colors hover:text-ink">
+                About
+              </Link>
+              <Link to="/data-sources" className="transition-colors hover:text-ink">
+                Data sources
+              </Link>
               <a
                 href="https://www.openstreetmap.org/copyright"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-ink"
+                className="transition-colors hover:text-ink"
               >
-                © OpenStreetMap contributors
+                © OpenStreetMap
               </a>
-              <span className="text-[#D0D5DD]">·</span>
               <a
                 href="https://open-meteo.com/"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-ink"
+                className="transition-colors hover:text-ink"
               >
-                Weather by Open-Meteo
+                Open-Meteo
               </a>
-              <span className="text-[#D0D5DD]">·</span>
-              <Link to="/about" className="hover:text-ink">
-                Methodology
-              </Link>
             </div>
           </div>
         </footer>

@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 
 from app.config import settings
 from app.database import Base, SessionLocal, engine
@@ -31,7 +32,8 @@ app = FastAPI(
     title="UrbanFlow API",
     description=(
         "Smart Traffic & Road Disruption Intelligence for Mumbai. "
-        "All dashboard values are aggregated from records held in PostgreSQL."
+        "All dashboard values are aggregated from records held in the project database "
+        "(SQLite locally, PostgreSQL in production)."
     ),
     version="1.0.0",
     lifespan=lifespan,
@@ -75,5 +77,6 @@ def health() -> dict:
     return {
         "status": "ok" if database == "ok" else "degraded",
         "database": database,
+        "database_backend": make_url(settings.database_url).get_backend_name(),
         "demo_autoseed": settings.demo_autoseed,
     }

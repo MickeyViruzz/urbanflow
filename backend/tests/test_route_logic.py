@@ -12,6 +12,84 @@ from etl.gazetteer import IST
 from etl.loader import load_incidents
 
 
+def test_mappls_geometry_accepts_geojson_and_polyline():
+    assert routing._mappls_geometry(
+        {"type": "LineString", "coordinates": [[72.8, 19.0], [72.9, 19.1]]}
+    ) == [(19.0, 72.8), (19.1, 72.9)]
+
+    decoded = routing._decode_polyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@")
+    assert len(decoded) == 3
+    assert decoded[0] == pytest.approx((38.5, -120.2))
+    assert decoded[-1] == pytest.approx((43.252, -126.453))
+
+
+def _route_option() -> RouteOption:
+    return RouteOption(
+        option_id="primary",
+        distance_m=9_000,
+        duration_s=720,
+        geometry=[(19.02, 72.8295), (19.14, 72.8295)],
+        hazards=[],
+    )
+
+
+def _fake_geocode(query: str) -> GeocodeResult:
+    if "origin" in query.lower():
+        return GeocodeResult(query, "Test origin", 19.02, 72.8295, "test")
+    return GeocodeResult(query, "Test destination", 19.14, 72.8295, "test")
+
+
+def test_route_uses_mappls_when_configured(monkeypatch):
+    monkeypatch.setattr(routing.settings, "mapmyindia_api_key", "test-key")
+    monkeypatch.setattr(routing, "geocode", _fake_geocode)
+    monkeypatch.setattr(routing, "_fetch_mappls", lambda _origin, _dest: [_route_option()])
+    monkeypatch.setattr(
+        routing,
+        "_fetch_osrm",
+        lambda _origin, _dest: (_ for _ in ()).throw(AssertionError("OSRM should not be used")),
+    )
+
+    with SessionLocal() as session:
+        result = check_route(session, "Test origin", "Test destination")
+
+    assert result["context"]["routing_provider"] == "mappls"
+    assert result["context"]["routing_engine"] == "Mappls (MapmyIndia)"
+    assert result["context"]["routing_fallback"] is False
+    assert "Mappls" in result["context"]["routing_note"]
+
+
+def test_route_falls_back_to_osrm_when_mappls_fails(monkeypatch):
+    monkeypatch.setattr(routing.settings, "mapmyindia_api_key", "test-key")
+    monkeypatch.setattr(routing, "geocode", _fake_geocode)
+    monkeypatch.setattr(
+        routing,
+        "_fetch_mappls",
+        lambda _origin, _dest: (_ for _ in ()).throw(routing.RoutingError("upstream error")),
+    )
+    monkeypatch.setattr(routing, "_fetch_osrm", lambda _origin, _dest: [_route_option()])
+
+    with SessionLocal() as session:
+        result = check_route(session, "Test origin", "Test destination")
+
+    assert result["context"]["routing_provider"] == "osrm"
+    assert result["context"]["routing_engine"] == "OSRM"
+    assert result["context"]["routing_fallback"] is True
+    assert result["context"]["routing_fallback_reason"] == "upstream error"
+
+
+def test_route_without_mappls_key_uses_osrm_normally(monkeypatch):
+    monkeypatch.setattr(routing.settings, "mapmyindia_api_key", "")
+    monkeypatch.setattr(routing, "geocode", _fake_geocode)
+    monkeypatch.setattr(routing, "_fetch_osrm", lambda _origin, _dest: [_route_option()])
+
+    with SessionLocal() as session:
+        result = check_route(session, "Test origin", "Test destination")
+
+    assert result["context"]["routing_provider"] == "osrm"
+    assert result["context"]["routing_fallback"] is False
+    assert result["context"]["mapmyindia_configured"] is False
+
+
 def test_point_to_route_distance():
     route = [(19.05, 72.83), (19.15, 72.83)]
     distance, fraction = distance_to_route_m(19.10, 72.831, route)

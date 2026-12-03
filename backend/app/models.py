@@ -4,7 +4,6 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
-    DateTime,
     Float,
     ForeignKey,
     Index,
@@ -17,7 +16,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .database import Base
+from .database import Base, TZDateTime
 
 CATEGORIES = [
     "Accident",
@@ -48,7 +47,7 @@ class DataSource(Base):
     licence_note: Mapped[str | None] = mapped_column(String(300))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        TZDateTime(), server_default=func.now(), nullable=False
     )
 
     incidents: Mapped[list["Incident"]] = relationship(back_populates="source")
@@ -93,10 +92,10 @@ class Incident(Base):
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
     location_precision: Mapped[str] = mapped_column(String(20), default="locality")
-    start_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    end_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    last_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    start_time: Mapped[datetime | None] = mapped_column(TZDateTime())
+    end_time: Mapped[datetime | None] = mapped_column(TZDateTime())
+    published_at: Mapped[datetime | None] = mapped_column(TZDateTime())
+    last_updated_at: Mapped[datetime | None] = mapped_column(TZDateTime())
     source_id: Mapped[int] = mapped_column(ForeignKey("data_sources.id"), nullable=False)
     source_url: Mapped[str | None] = mapped_column(String(600))
     origin: Mapped[str] = mapped_column(String(10), nullable=False, default="live")
@@ -104,10 +103,10 @@ class Incident(Base):
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     raw_payload: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        TZDateTime(), server_default=func.now(), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+        TZDateTime(), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
     source: Mapped[DataSource] = relationship(back_populates="incidents", lazy="joined")
@@ -122,7 +121,7 @@ class WeatherObservation(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    observed_at: Mapped[datetime] = mapped_column(TZDateTime(), nullable=False)
     kind: Mapped[str] = mapped_column(String(20), nullable=False, default="observed")
     temperature_c: Mapped[float | None] = mapped_column(Float)
     precipitation_mm: Mapped[float | None] = mapped_column(Float)
@@ -133,7 +132,7 @@ class WeatherObservation(Base):
     source_id: Mapped[int] = mapped_column(ForeignKey("data_sources.id"), nullable=False)
     origin: Mapped[str] = mapped_column(String(10), nullable=False, default="live")
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        TZDateTime(), server_default=func.now(), nullable=False
     )
 
     source: Mapped[DataSource] = relationship(lazy="joined")
@@ -148,9 +147,9 @@ class CollectionLog(Base):
     pipeline: Mapped[str] = mapped_column(String(50), nullable=False)
     triggered_by: Mapped[str] = mapped_column(String(30), nullable=False, default="cli")
     started_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        TZDateTime(), server_default=func.now(), nullable=False
     )
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(TZDateTime())
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="running")
     records_fetched: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     records_inserted: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -166,11 +165,13 @@ class AnalyticsEvent(Base):
     __tablename__ = "analytics_events"
     __table_args__ = (Index("ix_analytics_events_type_created", "event_type", "created_at"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
     event_type: Mapped[str] = mapped_column(String(40), nullable=False)
     page_path: Mapped[str | None] = mapped_column(String(200))
     session_hash: Mapped[str | None] = mapped_column(String(64))
     event_metadata: Mapped[dict | None] = mapped_column("metadata", JSON)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        TZDateTime(), server_default=func.now(), nullable=False
     )

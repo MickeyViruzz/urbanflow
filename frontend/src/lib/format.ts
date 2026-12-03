@@ -92,19 +92,19 @@ export function formatDuration(seconds: number): string {
 }
 
 export const CATEGORY_COLORS: Record<Category, string> = {
-  Accident: "#B42318",
-  "Road Closure": "#C4320A",
-  Construction: "#7F56D9",
-  "Traffic Diversion": "#1570EF",
-  "Public Event": "#0E9384",
-  "Parking Restriction": "#475467",
-  Other: "#667085",
+  Accident: "#D92D20",
+  "Road Closure": "#DC6803",
+  Construction: "#8B5CF6",
+  "Traffic Diversion": "#2E90FA",
+  "Public Event": "#12B76A",
+  "Parking Restriction": "#667085",
+  Other: "#98A2B3",
 };
 
 export const STATUS_COLORS: Record<IncidentStatus, string> = {
-  active: "#B42318",
-  upcoming: "#B54708",
-  resolved: "#067647",
+  active: "#D92D20",
+  upcoming: "#DC6803",
+  resolved: "#12B76A",
   unknown: "#667085",
 };
 
@@ -122,29 +122,32 @@ export const SEVERITY_LABELS: Record<Severity, string> = {
 };
 
 export const STATUS_BADGE_CLASSES: Record<IncidentStatus, string> = {
-  active: "bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]",
-  upcoming: "bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]",
-  resolved: "bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]",
-  unknown: "bg-[#F9FAFB] text-[#475467] border-[#E4E7EC]",
+  active: "bg-danger-soft text-danger border-danger-line",
+  upcoming: "bg-warning-soft text-warning border-warning-line",
+  resolved: "bg-success-soft text-success border-success-line",
+  unknown: "bg-surface-muted text-ink-soft border-line",
 };
 
 export const CATEGORY_BADGE_CLASSES: Record<Category, string> = {
-  Accident: "bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]",
-  "Road Closure": "bg-[#FFF6ED] text-[#C4320A] border-[#F9DBAF]",
-  Construction: "bg-[#F4F3FF] text-[#6941C6] border-[#D9D6FE]",
-  "Traffic Diversion": "bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]",
-  "Public Event": "bg-[#F0FDF9] text-[#107569] border-[#99F6E0]",
-  "Parking Restriction": "bg-[#F8FAFC] text-[#475467] border-[#E2E8F0]",
-  Other: "bg-[#F8FAFC] text-[#475467] border-[#E2E8F0]",
+  Accident: "bg-danger-soft text-danger border-danger-line",
+  "Road Closure": "bg-warning-soft text-warning border-warning-line",
+  Construction:
+    "bg-[#F4F3FF] text-[#6941C6] border-[#D9D6FE] dark:bg-[#2A2140] dark:text-[#BDB4FE] dark:border-[#43356B]",
+  "Traffic Diversion": "bg-info-soft text-info border-info-line",
+  "Public Event":
+    "bg-[#F0FDF9] text-[#107569] border-[#99F6E0] dark:bg-[#0F2E2A] dark:text-[#5EEAD4] dark:border-[#1D4E47]",
+  "Parking Restriction": "bg-surface-muted text-ink-soft border-line",
+  Other: "bg-surface-muted text-ink-soft border-line",
 };
 
 export const PAGE_TITLES: Record<string, string> = {
-  "/": "Overview",
-  "/map": "Traffic map",
-  "/disruptions": "Road disruptions",
-  "/analytics": "Traffic analytics",
-  "/platform-analytics": "Platform analytics",
-  "/route-check": "Route checker",
+  "/": "Home",
+  "/overview": "Overview",
+  "/map": "Map",
+  "/disruptions": "Disruptions",
+  "/analytics": "Analytics",
+  "/platform-analytics": "Platform usage",
+  "/route-check": "Route check",
   "/data-sources": "Data pipeline",
-  "/about": "About UrbanFlow",
+  "/about": "About",
 };

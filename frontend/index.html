@@ -4,12 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#171A1F" />
+    <meta name="theme-color" content="#f6f5f1" />
     <meta
       name="description"
-      content="UrbanFlow — smart traffic and road disruption intelligence for Mumbai. Collected, processed and visualised road disruption data."
+      content="UrbanFlow turns public Mumbai traffic notices, roadworks and weather into one traceable view of the city's roads."
     />
-    <title>UrbanFlow · Mumbai Traffic Intelligence</title>
+    <title>UrbanFlow · Mumbai road intelligence</title>
+    <script>
+      (() => {
+        try {
+          const theme = localStorage.getItem("urbanflow.theme") || "system";
+          const scale = localStorage.getItem("urbanflow.textScale") || "md";
+          const dark =
+            theme === "dark" ||
+            (theme === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.dataset.textScale = scale;
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch {
+          // Preferences are optional; render with the default theme.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

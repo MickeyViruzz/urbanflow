@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import {
   Badge,
   Button,
@@ -17,11 +17,7 @@ import {
 } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { trackEvent } from "../lib/analytics";
-import {
-  formatDateTime,
-  formatNumber,
-  relativeTime,
-} from "../lib/format";
+import { formatDateTime, formatNumber, relativeTime } from "../lib/format";
 import type { CollectionLog, SourceRow } from "../lib/types";
 import { useApiResource } from "../lib/useApi";
 
@@ -29,95 +25,58 @@ function StatusPill({ status }: { status: string }) {
   const normalized = status.toLowerCase();
   const classes =
     normalized === "operational" || normalized === "success"
-      ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
+      ? "border-success-line bg-success-soft text-success"
       : normalized === "partial" || normalized === "running"
-        ? "border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]"
+        ? "border-warning-line bg-warning-soft text-warning"
         : normalized === "failed"
-          ? "border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]"
-          : "border-line bg-[#FAFBFC] text-[#475467]";
+          ? "border-danger-line bg-danger-soft text-danger"
+          : "border-line bg-surface-muted text-ink-soft";
   return (
     <Badge className={classes}>
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
       <span className="capitalize">{status}</span>
     </Badge>
   );
 }
 
 function SourceRowView({ source }: { source: SourceRow }) {
-  const lastRun = source.latest_run;
   return (
     <tr className="align-top">
-      <td className="max-w-[330px] px-4 py-3.5">
-        <p className="text-[12.5px] font-medium text-ink">{source.name}</p>
-        {source.description && (
-          <p className="mt-1 line-clamp-2 text-[10.5px] leading-4 text-muted">{source.description}</p>
-        )}
-        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-muted">
+      <td className="max-w-[360px] px-4 py-3.5">
+        <div className="flex items-center gap-1.5">
+          <p className="text-[0.875rem] font-medium text-ink">{source.name}</p>
           {source.base_url && (
             <a
               href={source.base_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-dark"
+              aria-label={`Open ${source.name} source`}
+              className="text-subtle transition-colors hover:text-accent"
             >
-              Source site <ExternalLink className="h-2.5 w-2.5" />
+              <ExternalLink className="h-3 w-3" />
             </a>
           )}
-          {source.licence_note && (
-            <span className="line-clamp-1 text-[#98A2B3]">{source.licence_note}</span>
-          )}
         </div>
+        <p className="mt-0.5 text-[0.8125rem] text-muted">{source.source_type}</p>
       </td>
-      <td className="px-4 py-3.5 text-[11px] text-[#475467]">{source.source_type}</td>
       <td className="px-4 py-3.5">
         <StatusPill status={source.status} />
-        {lastRun?.message && (
-          <p
-            className="mt-1.5 line-clamp-2 max-w-[200px] text-[9.5px] leading-4 text-muted"
-            title={lastRun.message}
-          >
-            {lastRun.message}
-          </p>
-        )}
       </td>
-      <td className="whitespace-nowrap px-4 py-3.5 text-[11px] text-[#475467]">
+      <td className="whitespace-nowrap px-4 py-3.5 text-[0.8125rem] tabular-nums text-ink-soft">
+        {source.weather_count > 0
+          ? `${formatNumber(source.weather_count)} weather rows`
+          : `${formatNumber(source.record_count)} records`}
+      </td>
+      <td className="whitespace-nowrap px-4 py-3.5 text-[0.8125rem] text-ink-soft">
         {source.last_success_at ? (
           <>
             {formatDateTime(source.last_success_at)}
-            <span className="mt-0.5 block text-[9.5px] text-[#98A2B3]">
+            <span className="mt-0.5 block text-[0.8125rem] text-subtle">
               {relativeTime(source.last_success_at)}
             </span>
           </>
         ) : (
-          "No successful run"
-        )}
-      </td>
-      <td className="px-4 py-3.5 text-[11px] tabular-nums text-[#475467]">
-        {source.weather_count > 0 ? (
-          <>
-            {formatNumber(source.weather_count)} weather rows
-            <span className="mt-0.5 block text-[9.5px] text-[#98A2B3]">weather observations</span>
-          </>
-        ) : (
-          <>
-            {formatNumber(source.record_count)} records
-            <span className="mt-0.5 block text-[9.5px] text-[#98A2B3]">incidents</span>
-          </>
-        )}
-      </td>
-      <td className="whitespace-nowrap px-4 py-3.5 text-[10.5px] tabular-nums text-[#475467]">
-        {lastRun ? (
-          <div className="space-y-0.5">
-            <p>
-              <span className="text-muted">New</span> {lastRun.records_inserted} ·{" "}
-              <span className="text-muted">Upd</span> {lastRun.records_updated}
-            </p>
-            <p>
-              <span className="text-muted">Dup</span> {lastRun.duplicates} ·{" "}
-              <span className="text-muted">Rej</span> {lastRun.rejected}
-            </p>
-          </div>
-        ) : (
-          "—"
+          <span className="text-muted">Not run yet</span>
         )}
       </td>
     </tr>
@@ -125,35 +84,34 @@ function SourceRowView({ source }: { source: SourceRow }) {
 }
 
 function LogRow({ log }: { log: CollectionLog }) {
+  const dot =
+    log.status === "success"
+      ? "bg-success"
+      : log.status === "failed"
+        ? "bg-danger"
+        : "bg-warning";
   return (
-    <tr className="align-top">
-      <td className="whitespace-nowrap px-4 py-3 text-[11px] text-[#475467]">
-        {formatDateTime(log.started_at)}
-      </td>
-      <td className="px-4 py-3">
-        <p className="text-[11.5px] font-medium text-ink">{log.source_name ?? "Pipeline"}</p>
-        <p className="mt-0.5 text-[9.5px] text-muted">
-          {log.pipeline} · {log.triggered_by}
-        </p>
-      </td>
-      <td className="px-4 py-3">
-        <StatusPill status={log.status} />
-      </td>
-      <td className="whitespace-nowrap px-4 py-3 text-[10.5px] tabular-nums text-[#475467]">
-        {log.records_fetched} / {log.records_inserted} / {log.records_updated}
-      </td>
-      <td className="whitespace-nowrap px-4 py-3 text-[10.5px] tabular-nums text-[#475467]">
-        {log.duplicates} / {log.rejected}
-      </td>
-      <td className="whitespace-nowrap px-4 py-3 text-[10.5px] tabular-nums text-[#475467]">
-        {log.duration_seconds !== null ? `${log.duration_seconds}s` : "—"}
-      </td>
-      <td className="max-w-[210px] px-4 py-3">
-        <p className="line-clamp-2 text-[10px] leading-4 text-muted" title={log.message ?? ""}>
-          {log.message ?? "—"}
-        </p>
-      </td>
-    </tr>
+    <li className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
+        <div className="min-w-0">
+          <p className="truncate text-[0.875rem] font-medium text-ink">
+            {log.source_name ?? "Pipeline"}
+          </p>
+          <p className="mt-0.5 text-[0.8125rem] text-muted">
+            {log.pipeline} · {log.triggered_by} · {relativeTime(log.started_at)}
+          </p>
+          {log.status !== "success" && log.message && (
+            <p className="mt-1 line-clamp-1 text-[0.8125rem] text-ink-soft" title={log.message}>
+              {log.message}
+            </p>
+          )}
+        </div>
+      </div>
+      <p className="shrink-0 text-[0.8125rem] tabular-nums text-muted sm:text-right">
+        {log.records_inserted} new · {log.duplicates} duplicates · {log.rejected} rejected
+      </p>
+    </li>
   );
 }
 
@@ -178,9 +136,7 @@ export default function DataSourcesPage() {
     }, 3000);
     const stop = window.setTimeout(() => {
       setPolling(false);
-      setRefreshNotice(
-        "Polling window ended. Use Refresh view to check whether the collection has finished.",
-      );
+      setRefreshNotice("Collection finished. Refresh to see the latest run.");
       reloadSources();
       reloadLogs();
     }, 180000);
@@ -232,9 +188,8 @@ export default function DataSourcesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Operations"
-        title="Data sources & pipeline"
-        description="Trace where every record comes from, when collection last succeeded and what was rejected or deduplicated. Manual collection is restricted to administrators."
+        title="Data pipeline"
+        description="Where records come from, what was collected, and what was rejected."
         actions={
           <>
             <Button
@@ -245,7 +200,7 @@ export default function DataSourcesPage() {
                 reloadSources();
               }}
             >
-              Refresh view
+              Refresh
             </Button>
             <Button size="sm" onClick={openModal}>
               Run collection
@@ -255,13 +210,11 @@ export default function DataSourcesPage() {
       />
 
       {refreshNotice && (
-        <div className="mb-4 flex flex-col gap-2 rounded-card border border-[#D1E0FF] bg-[#F5F8FF] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[11.5px] leading-5 text-[#344054]">{refreshNotice}</p>
-          <span className="flex items-center gap-2 text-[10.5px] font-medium text-[#175CD3]">
-            {polling && (
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
-            )}
-            {polling ? "Refreshing logs every 3s" : "Log refreshed"}
+        <div className="mb-4 flex flex-col gap-2 rounded-xl border border-info-line bg-info-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[0.8125rem] leading-5 text-ink-soft">{refreshNotice}</p>
+          <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-info">
+            {polling && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />}
+            {polling ? "Refreshing every 3s" : "Log refreshed"}
           </span>
         </div>
       )}
@@ -290,44 +243,77 @@ export default function DataSourcesPage() {
         <>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <StatCard
-              label="Records available"
+              label="Records"
               value={formatNumber(summary.total_records)}
-              meta="Incident records currently stored"
-              accent="#475467"
+              meta="Incidents currently stored"
             />
             <StatCard
-              label="Live records"
+              label="Live"
               value={formatNumber(summary.live_records)}
-              meta="Collected from external sources"
-              accent="#1570EF"
+              meta="Collected from public sources"
             />
             <StatCard
-              label="Demo records"
+              label="Demo"
               value={formatNumber(summary.demo_records)}
-              meta="Synthetic records, labelled in the UI"
-              accent="#B54708"
+              meta="Labelled sample records"
             />
             <StatCard
-              label="Live sources operational"
+              label="Sources online"
               value={`${operationalLive} / ${liveSources.length}`}
-              meta="External collectors, latest attempt"
-              accent="#067647"
+              meta="Latest collection attempt"
             />
           </div>
 
+          <Card className="mt-4 px-4 py-5 sm:px-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-[0.9375rem] font-semibold text-ink">How a record moves</h2>
+                <p className="mt-1 text-[0.8125rem] text-muted">
+                  One Python pipeline, invoked from the CLI or the refresh button.
+                </p>
+              </div>
+              <span className="hidden text-[0.8125rem] text-muted sm:block">
+                {summary.last_run_at
+                  ? `Last run ${relativeTime(summary.last_run_at)}`
+                  : "Not run yet"}
+              </span>
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ["01", "Collect", "Requests, BeautifulSoup and public APIs."],
+                ["02", "Validate", "Required fields, source URLs and coordinates."],
+                ["03", "Interpret", "Clean text, classify and extract a locality."],
+                ["04", "Store", "De-duplicate, load and write a run log."],
+              ].map(([number, title, detail], index) => (
+                <div key={title} className="relative border-t border-line pt-3">
+                  <p className="font-mono text-[0.8125rem] text-accent">{number}</p>
+                  <p className="mt-1 text-[0.875rem] font-medium text-ink">{title}</p>
+                  <p className="mt-1 text-[0.8125rem] leading-5 text-muted">{detail}</p>
+                  {index < 3 && (
+                    <ArrowRight
+                      className="absolute -right-2.5 top-3 hidden h-3.5 w-3.5 text-line lg:block"
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
+
           {sources.error && (
-            <div className="mt-4 rounded-card border border-[#FECDCA] bg-[#FFFCFC] px-4 py-2.5 text-[11px] text-[#B42318]">
-              Refresh failed: {sources.error}. Showing the last successfully loaded data.
+            <div className="mt-4 rounded-xl border border-danger-line bg-danger-soft/30 px-4 py-2.5 text-[0.8125rem] text-danger">
+              Refresh failed. Showing the last loaded data.
             </div>
           )}
 
           <Card className="mt-4 overflow-hidden">
             <SectionTitle
-              title="Collection sources"
-              description="Each record retains its source attribution and original link where available"
+              title="Sources"
+              description="The latest attempt for each collector."
               action={
-                <span className="text-[10.5px] text-muted">
-                  Last run {summary.last_run_at ? relativeTime(summary.last_run_at) : "not recorded"}
+                <span className="text-[0.8125rem] text-muted">
+                  {sourceRows.length} registered
                 </span>
               }
             />
@@ -341,15 +327,13 @@ export default function DataSourcesPage() {
               </div>
             ) : (
               <div className="overflow-x-auto border-t border-line">
-                <table className="w-full min-w-[960px] text-left">
+                <table className="w-full min-w-[760px] text-left">
                   <thead>
-                    <tr className="border-b border-line bg-[#FAFBFC] text-[10px] uppercase tracking-[0.06em] text-muted">
+                    <tr className="border-b border-line bg-surface-muted text-[0.8125rem] text-muted">
                       <th className="px-4 py-2.5 font-medium">Source</th>
-                      <th className="px-4 py-2.5 font-medium">Type</th>
-                      <th className="px-4 py-2.5 font-medium">Processing status</th>
-                      <th className="px-4 py-2.5 font-medium">Last success</th>
+                      <th className="px-4 py-2.5 font-medium">Status</th>
                       <th className="px-4 py-2.5 font-medium">Records</th>
-                      <th className="px-4 py-2.5 font-medium">Latest run</th>
+                      <th className="px-4 py-2.5 font-medium">Last success</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -362,90 +346,15 @@ export default function DataSourcesPage() {
             )}
           </Card>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-12">
-            <Card className="xl:col-span-8">
-              <SectionTitle
-                title="How a record moves through the pipeline"
-                description="A single Python ETL codebase, invoked by CLI or the admin refresh endpoint"
-              />
-              <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-5">
-                {[
-                  ["Extract", "Requests + BeautifulSoup + public APIs"],
-                  ["Validate", "Required fields, URL and coordinate checks"],
-                  ["Transform", "Clean text, parse dates, classify, extract locations"],
-                  ["Deduplicate", "Stable fingerprints; updates counted separately"],
-                  ["Load", "PostgreSQL with source attribution and run logs"],
-                ].map(([title, description], index) => (
-                  <div key={title} className="rounded-md border border-line bg-[#FAFBFC] px-3 py-2.5">
-                    <p className="text-[9.5px] font-semibold uppercase tracking-[0.06em] text-accent">
-                      0{index + 1}
-                    </p>
-                    <p className="mt-1 text-[11.5px] font-medium text-ink">{title}</p>
-                    <p className="mt-1 text-[10px] leading-4 text-muted">{description}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="border-t border-line px-4 py-3">
-                <p className="text-[10.5px] leading-4 text-muted">
-                  Rejected records are never silently discarded: each run stores fetched, inserted,
-                  updated, duplicate and rejected counts. Collection logs expose the failure reason
-                  when a source cannot be reached.
-                </p>
-              </div>
-            </Card>
-
-            <Card className="xl:col-span-4">
-              <SectionTitle
-                title="Collection quality"
-                description="Aggregated across the latest runs shown"
-              />
-              <dl className="space-y-2.5 px-4 pb-4 text-[11.5px]">
-                <div className="flex items-center justify-between border-b border-line pb-2">
-                  <dt className="text-muted">Duplicates skipped</dt>
-                  <dd className="font-medium tabular-nums text-ink">
-                    {formatNumber(summary.recent_duplicates)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between border-b border-line pb-2">
-                  <dt className="text-muted">Records rejected</dt>
-                  <dd className="font-medium tabular-nums text-ink">
-                    {formatNumber(summary.recent_rejected)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between border-b border-line pb-2">
-                  <dt className="text-muted">Runs considered</dt>
-                  <dd className="font-medium tabular-nums text-ink">
-                    {formatNumber(summary.runs_considered)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-muted">Last collection</dt>
-                  <dd className="text-right text-[10.5px] text-ink">
-                    {summary.last_run_at ? formatDateTime(summary.last_run_at) : "Not run"}
-                  </dd>
-                </div>
-              </dl>
-              <div className="border-t border-line px-4 py-3">
-                <p className="text-[10.5px] leading-4 text-muted">
-                  OpenStreetMap data is © OpenStreetMap contributors, available under ODbL. Weather
-                  data is provided by Open-Meteo under CC BY 4.0. Traffic police notices are public
-                  government notices collected only after a robots.txt check.
-                </p>
-              </div>
-            </Card>
-          </div>
-
           <Card className="mt-4 overflow-hidden">
             <SectionTitle
-              title="Collection run log"
-              description="Latest 25 pipeline attempts, including failures and rejected records"
+              title="Recent runs"
+              description="The latest 10 collection attempts."
               action={
                 logs.loading ? (
-                  <span className="text-[10.5px] text-muted">Loading…</span>
+                  <span className="text-[0.8125rem] text-muted">Loading</span>
                 ) : (
-                  <span className="text-[10.5px] text-muted">
-                    {logs.data?.items.length ?? 0} runs shown
-                  </span>
+                  <span className="text-[0.8125rem] text-muted">{logRows.length} shown</span>
                 )
               }
             />
@@ -453,41 +362,22 @@ export default function DataSourcesPage() {
               <TableSkeleton rows={5} />
             ) : logs.error && !logs.data ? (
               <div className="p-4">
-                <ErrorState
-                  title="Run log unavailable"
-                  message={logs.error}
-                  onRetry={logs.reload}
-                />
+                <ErrorState title="Run log unavailable" message={logs.error} onRetry={logs.reload} />
               </div>
             ) : logRows.length === 0 ? (
               <div className="p-4">
                 <EmptyState
                   title="No collection runs yet"
-                  description="Trigger a collection with an admin token. Each attempt will be recorded here."
+                  description="Run a collection and each attempt will appear here."
                   compact
                 />
               </div>
             ) : (
-              <div className="overflow-x-auto border-t border-line">
-                <table className="w-full min-w-[1000px] text-left">
-                  <thead>
-                    <tr className="border-b border-line bg-[#FAFBFC] text-[10px] uppercase tracking-[0.06em] text-muted">
-                      <th className="px-4 py-2.5 font-medium">Started</th>
-                      <th className="px-4 py-2.5 font-medium">Source</th>
-                      <th className="px-4 py-2.5 font-medium">Status</th>
-                      <th className="px-4 py-2.5 font-medium">Fetched / new / updated</th>
-                      <th className="px-4 py-2.5 font-medium">Duplicates / rejected</th>
-                      <th className="px-4 py-2.5 font-medium">Duration</th>
-                      <th className="px-4 py-2.5 font-medium">Message</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {logRows.map((log) => (
-                      <LogRow key={log.id} log={log} />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ul className="divide-y divide-line border-t border-line">
+                {logRows.slice(0, 10).map((log) => (
+                  <LogRow key={log.id} log={log} />
+                ))}
+              </ul>
             )}
           </Card>
         </>
@@ -499,13 +389,13 @@ export default function DataSourcesPage() {
           if (!running) setModalOpen(false);
         }}
         title="Run data collection"
-        description="Starts all configured collectors in the background. Some public services can take up to two minutes. This action requires the backend ADMIN_TOKEN."
+        description="Fetches all public sources in the background. This can take up to two minutes."
       >
         <form onSubmit={runCollection}>
           <Field
             label="Admin token"
             htmlFor="admin-token"
-            hint="Sent only with this request in the X-Admin-Token header. It is not stored by the browser."
+            hint="Sent only with this request. It is not stored in the browser."
           >
             <input
               id="admin-token"
@@ -518,27 +408,21 @@ export default function DataSourcesPage() {
             />
           </Field>
           {refreshError && (
-            <p className="mt-2 text-[11.5px] leading-4 text-[#B42318]">{refreshError}</p>
+            <p className="mt-2 text-[0.8125rem] leading-5 text-danger">{refreshError}</p>
           )}
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <p className="text-[10px] leading-4 text-muted">
-              Collectors respect source availability and record failures instead of fabricating
-              data.
-            </p>
-            <div className="flex shrink-0 gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setModalOpen(false)}
-                disabled={running}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" loading={running}>
-                Run
-              </Button>
-            </div>
+          <div className="mt-4 flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setModalOpen(false)}
+              disabled={running}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" size="sm" loading={running}>
+              Run
+            </Button>
           </div>
         </form>
       </Modal>

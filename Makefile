@@ -1,7 +1,10 @@
-.PHONY: setup db-start db-stop api web seed collect test build
+.PHONY: setup dev db-start db-stop api web seed collect test build
 
 setup:
 	./scripts/setup.sh
+
+dev:
+	./scripts/dev.sh
 
 db-start:
 	./scripts/start_db.sh

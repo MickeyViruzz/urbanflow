@@ -1,8 +1,10 @@
 # UrbanFlow — Smart Traffic & Road Disruption Intelligence
 
 UrbanFlow is an academic **Data Engineering** project that collects public Mumbai traffic,
-construction and weather data, processes it through a Python ETL pipeline, stores it in
-PostgreSQL, and presents it through a FastAPI + React application.
+construction and weather data, processes it through a Python ETL pipeline, stores it in a
+project database (SQLite locally, PostgreSQL in production), and presents it through a
+FastAPI + React application. It runs locally with **no database server, Docker or cloud
+account**.
 
 The emphasis is on a traceable end-to-end data workflow: every record can be traced back to its
 source, every collection attempt is logged, synthetic demonstration data is clearly separated from
@@ -21,12 +23,21 @@ service for FastAPI, and a PostgreSQL 16 database. The database is seeded with t
 dataset on first boot. Free instances sleep after 15 minutes of inactivity, so the first request can
 take up to a minute to wake.
 
+**For an evaluation or viva, prefer the local setup below.** It starts in seconds, needs no account,
+database server or Docker, and is not affected by free-tier sleeping.
+
 ## Screenshots
 
-![UrbanFlow overview](docs/screenshots/overview.png)
+![UrbanFlow landing page](docs/screenshots/landing.png)
+
+![UrbanFlow overview dashboard](docs/screenshots/overview.png)
 
 ## What is implemented
 
+- **Landing page** — a live briefing from the database, a short pipeline explanation, source status,
+  and one clear route into the dashboard.
+- **Theme and reading controls** — light/dark/system theme, three text sizes, keyboard focus and
+  reduced-motion support.
 - **Overview dashboard** — counts, disruption map, incident timeline, category mix,
   frequently affected locations, recent updates and announcements, weather alerts.
 - **Interactive traffic map** — Leaflet + OpenStreetMap markers, category/status/location/date/origin
@@ -36,8 +47,9 @@ take up to a minute to wake.
 - **Traffic analytics** — daily frequency, weekly and monthly patterns, category distribution,
   location hotspots, historical status trends and weather/incident comparison with explicit
   insufficient-data states.
-- **Route disruption checker** — Mumbai geocoding, OSRM route calculation, 350 m corridor matching,
-  reported incidents and OSRM alternatives where available. It never claims live traffic speeds.
+- **Route checker** — Mumbai geocoding, Mappls (MapmyIndia) route calculation with an automatic
+  OSRM fallback, corridor incident matching and alternatives where available. It never claims live
+  traffic speeds.
 - **Data sources & pipeline** — source status, last success, record counts, rejected/duplicate
   counts, run log, and an admin-token-protected manual refresh.
 - **Platform analytics** — first-party page views, visits, searches, map interactions, incident
@@ -57,11 +69,11 @@ Live sources currently integrated:
 ## Architecture
 
 ```text
-Public sources ──► Python extractors ──► normalise / classify / validate / dedupe ──► PostgreSQL
+Public sources ──► Python extractors ──► normalise / classify / validate / dedupe ──► SQLite / PostgreSQL
                                                                                       │
                                      React + TypeScript ◄── FastAPI REST ◄───────────┘
                                            │
-                                           └── first-party analytics events ──► PostgreSQL
+                                           └── first-party analytics events ──► database
 ```
 
 Detailed Mermaid diagrams are in **[docs/architecture.md](docs/architecture.md)**: system
@@ -86,7 +98,7 @@ urbanflow/
 │   └── package.json
 ├── database/schema.sql      documented pg_dump schema snapshot
 ├── docs/                    architecture and sample dataset documentation
-├── scripts/                 local PostgreSQL + setup scripts
+├── scripts/                 local SQLite + optional PostgreSQL setup scripts
 ├── docker-compose.yml       optional PostgreSQL container
 └── Makefile
 ```
@@ -96,71 +108,91 @@ urbanflow/
 **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, Recharts, Leaflet / React-Leaflet.
 **Backend:** Python 3.12, FastAPI, Pydantic, SQLAlchemy 2.
 **Data engineering:** Requests, BeautifulSoup, pandas, scikit-learn, NLTK.
-**Database:** PostgreSQL 16 (SQLAlchemy metadata + `database/schema.sql`).
-**External services:** OpenStreetMap Overpass, Open-Meteo, Nominatim, OSRM.
+**Database:** SQLite by default for the local demo; PostgreSQL 16 for production (one
+SQLAlchemy model and constraint set for both, plus a documented `database/schema.sql`).
+**External services:** OpenStreetMap Overpass, Open-Meteo, Nominatim, Mappls (MapmyIndia), OSRM
+(fallback).
 
 No Kafka, Kubernetes, Redis or cloud infrastructure is required.
 
-## Quick start
+## Quick start (local, no database server)
 
 ### Prerequisites
 
-- Python **3.12** (3.11+ should work, but 3.12 is the tested version)
-- Node.js **20+** and npm
-- PostgreSQL **16** command-line tools (`pg_ctl`, `initdb`, `psql`, `createdb`)
-- Internet access for live sources and external APIs; the sample dataset works offline
+- Python **3.10+** (3.12 recommended). If [uv](https://docs.astral.sh/uv/) is installed, setup
+  creates Python 3.12 automatically in a project-local `.venv`.
+- Node.js **20+** and npm.
+- Internet access for live sources and external APIs; the labelled sample dataset works offline.
+- **No PostgreSQL, Docker or cloud account is required.** The demo uses a SQLite file at
+  `backend/data/urbanflow.db`.
 
-### One command
+### Two commands
 
 ```bash
-./scripts/setup.sh
+make setup   # install backend + frontend, create the SQLite schema, seed demo data
+make dev     # start FastAPI and Vite together
 ```
 
-This starts a **project-local PostgreSQL cluster** in `.localdb/` on port **5433**, creates the
-`urbanflow` database, installs backend and frontend dependencies, creates `.env`, initialises the
-schema and seeds the labelled demonstration dataset.
+Open **http://localhost:5173**. API docs are at **http://localhost:8000/docs**; if port 8000 is
+already in use, `make dev` automatically selects the next free port (8010+) and prints the URL.
 
-Then run the API and web app in two terminals:
+`make setup` is idempotent: it keeps an existing environment and does not duplicate demo records.
 
-```bash
-# terminal 1
-cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000
-
-# terminal 2
-cd frontend && npm run dev
-```
-
-Open **http://localhost:5173** and the API docs at **http://localhost:8000/docs**.
-
-### Manual setup
+### Manual setup (equivalent)
 
 ```bash
-# 1. Database
-./scripts/start_db.sh
-
-# 2. Backend
+# 1. Backend, SQLite schema and demonstration dataset
 cd backend
-python3.12 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+uv venv --python 3.12 .venv             # or: python3.12 -m venv .venv
+uv pip install --python .venv/bin/python -r requirements.txt
 cp .env.example .env
 .venv/bin/python -m etl.run_pipeline --init-db --seed-demo
 
-# 3. Frontend
+# 2. API (terminal 1)
+.venv/bin/uvicorn app.main:app --reload --port 8000
+
+# 3. Frontend (terminal 2)
 cd ../frontend
 npm install --include=dev
 npm run dev
 ```
 
-### Docker PostgreSQL instead of the local cluster
+### Optional PostgreSQL mode
+
+The same code runs against PostgreSQL 16. Start the bundled project-local cluster (or use Docker),
+set the URL in `backend/.env`, and apply the migration once:
 
 ```bash
-docker compose up -d
+make db-start                 # local cluster on port 5433 (or: docker compose up -d)
+# backend/.env
+DATABASE_URL=postgresql+psycopg://urbanflow@localhost:5433/urbanflow
+make migrate
 ```
 
-Then set the Docker connection string in `backend/.env`:
+### Five-minute demo walkthrough
 
-```dotenv
-DATABASE_URL=postgresql+psycopg://urbanflow:urbanflow@localhost:5433/urbanflow
+Useful for an evaluation or viva:
+
+1. Run `make setup && make dev`, open **http://localhost:5173**, then choose **Open dashboard**.
+   The theme and text-size controls are in the top-right corner.
+2. **Overview** — 172 labelled demo incidents, disruption map, category mix, weather alerts.
+3. **Traffic map** — filter by category, status, location or origin; click a marker.
+4. **Road disruptions** — search `Bandra`, filter by status, open a record's source and summary.
+5. **Route checker** — try `Bandra West` → `Andheri West`; reported corridor incidents and the
+   route alternative are shown separately (routing needs internet; Mappls is used when a key is
+   configured, otherwise OSRM).
+6. **Traffic analytics** — change the date range; the weather comparison shows an explicit
+   insufficient-data state when the overlap is small.
+7. **Data pipeline** — source status, run log, duplicate/rejected counts, and the admin refresh
+   endpoint (local token: `urbanflow-admin`).
+8. **About** — problem statement, architecture, data ethics and limitations.
+9. **Tests and build** — `cd backend && .venv/bin/pytest` (43 tests) and
+   `cd frontend && npm run build`.
+
+Optional live collection (internet required; failures are logged, not invented):
+
+```bash
+cd backend && .venv/bin/python -m etl.run_pipeline --all
 ```
 
 ## Configuration
@@ -169,17 +201,29 @@ DATABASE_URL=postgresql+psycopg://urbanflow:urbanflow@localhost:5433/urbanflow
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgresql+psycopg://urbanflow@localhost:5433/urbanflow` | SQLAlchemy database URL |
+| `DATABASE_URL` | SQLite file at `backend/data/urbanflow.db` | SQLAlchemy URL; set a `postgresql+psycopg://` URL for PostgreSQL |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Allowed browser origins |
 | `ADMIN_TOKEN` | `urbanflow-admin` in `.env.example`; empty disables refresh | Protects the manual pipeline refresh endpoint; change outside local demos |
 | `DEMO_AUTOSEED` | `true` | Seed the labelled sample dataset when the database is empty |
-| `OSRM_BASE_URL` | `https://router.project-osrm.org` | Routing service |
+| `MAPMYINDIA_API_KEY` | empty | Mappls routing key; when empty, OSRM is used |
+| `MAPMYINDIA_BASE_URL` | `https://route.mappls.com` | Mappls routing base URL |
+| `OSRM_BASE_URL` | `https://router.project-osrm.org` | Fallback routing service |
 | `NOMINATIM_URL` | `https://nominatim.openstreetmap.org` | Address geocoding fallback |
 | `HTTP_USER_AGENT` | academic-project string | Identifies requests to public services |
 | `TRAFFIC_POLICE_URL` | official Mumbai Traffic Police URL | Configurable notice source |
 
 The frontend uses relative `/api` calls in development through the Vite proxy. For a production
 build, set `VITE_API_BASE_URL` in `frontend/.env` to the API origin.
+
+### Routing provider
+
+Set `MAPMYINDIA_API_KEY` in `backend/.env` to use Mappls (MapmyIndia) as the primary routing
+provider. If the key is missing or the request fails, the route check falls back to OSRM
+automatically. The API response reports `routing_provider`, `routing_engine`, `routing_fallback`
+and a short `routing_fallback_reason`.
+
+Get a key from the [Mappls console](https://auth.mappls.com/console/) and follow
+**[docs/mapmyindia.md](docs/mapmyindia.md)** for setup, verification and troubleshooting.
 
 ## Data pipeline
 
@@ -229,7 +273,8 @@ Changed records are updated and counted separately.
    locations against a Mumbai gazetteer, generate an extractive summary.
 3. **Validate** — required title/description/start time, HTTP URL checks, Mumbai coordinate bounds.
 4. **Deduplicate** — stable SHA-256 fingerprints and content hashes; source/external-ID matching.
-5. **Load** — write to PostgreSQL with attribution, `origin`, raw payload and timestamps.
+5. **Load** — write to the project database (SQLite locally, PostgreSQL in production) with
+   attribution, `origin`, raw payload and timestamps.
 6. **Log** — record success, failure reasons, fetched/inserted/updated/duplicates/rejected counts.
 
 ### Sources and compliance
@@ -277,7 +322,7 @@ All endpoints are under `/api`. Interactive OpenAPI documentation is available a
 | GET | `/api/incidents/{id}` | Full incident plus related records |
 | GET | `/api/analytics/traffic?days=90` | Frequency, weekly/monthly, categories, locations, weather, status trends |
 | GET | `/api/meta` | Categories, statuses, locations, dataset metadata |
-| POST | `/api/route/check` | Geocode → OSRM route → corridor incident matching and alternatives |
+| POST | `/api/route/check` | Geocode → Mappls route (OSRM fallback) → corridor incident matching and alternatives |
 | GET | `/api/sources` | Source status, latest runs, record counts |
 | GET | `/api/pipeline/logs` | Collection log history |
 | POST | `/api/pipeline/run` | Admin-token-protected background collection trigger |
@@ -292,23 +337,24 @@ curl -X POST http://localhost:8000/api/route/check \
   -d '{"origin": "Bandra West", "destination": "Andheri West"}'
 ```
 
-The response labels **reported disruptions within the corridor** and any **OSRM-suggested
-alternative** separately. OSRM duration is a free-flow estimate, not live traffic. If no matching
-incident is found, the response states that only the collected dataset was checked — not that the
-route is clear.
+The response labels **reported disruptions within the corridor** and any **suggested alternative**
+separately. It also reports whether Mappls or the OSRM fallback produced the geometry. Durations are
+network estimates, not live traffic. If no matching incident is found, the response states that only
+the collected dataset was checked, not that the route is clear.
 
 ## Upgrading an existing database
 
-Fresh databases get the current schema from SQLAlchemy. Existing installations should apply the
-included idempotent migration:
+Fresh databases (including the default SQLite file) get the current schema automatically from
+SQLAlchemy. Existing PostgreSQL installations should apply the included idempotent migration:
 
 ```bash
 ./scripts/migrate.sh
 # or: make migrate
 ```
 
-The migration is idempotent and also adds the category/severity/status/precision constraints.
-It must be applied before starting an old database with this version of the application.
+For SQLite, the script detects the default local database and exits without doing anything. The
+migration is idempotent and also adds the category/severity/status/precision constraints; it must be
+applied before starting an old PostgreSQL database with this version of the application.
 
 ## Testing
 
@@ -317,7 +363,8 @@ cd backend
 .venv/bin/pytest
 ```
 
-The test suite creates `urbanflow_test` on the local PostgreSQL server and covers:
+The test suite uses a throwaway SQLite database in `backend/.test-data/`, so no database server is
+needed. Set `TEST_DATABASE_URL` to run the same suite against PostgreSQL. It covers:
 
 - text cleaning, tokenisation, classification, location extraction and summaries;
 - the BeautifulSoup traffic-notice parser against an offline HTML fixture, including notice
@@ -343,8 +390,8 @@ npm run build
 
 ## Design and engineering decisions
 
-- **Single PostgreSQL schema** rather than microservices keeps the project explainable and
-  reproducible locally.
+- **One SQLAlchemy schema across SQLite and PostgreSQL** rather than microservices keeps the
+  project explainable and reproducible locally.
 - **Explicit provenance**: `data_sources`, `source_url`, `origin`, `external_id` and collection logs
   make every stored record traceable.
 - **Demo/live separation**: synthetic records are never mixed invisibly with live data.
@@ -352,14 +399,16 @@ npm run build
   is documented.
 - **Explainable NLP**: TF-IDF + linear SVM plus deterministic rules; no mandatory transformer
   download.
-- **Honest route analysis**: routing geometry comes from OSRM, but incident matching is corridor
-  proximity. The UI avoids “fastest route” or “real-time traffic” claims.
+- **Honest route analysis**: routing geometry comes from Mappls when configured, with OSRM as a
+  fallback, but incident matching is corridor proximity. The UI avoids “fastest route” or
+  “real-time traffic” claims.
 - **Privacy-conscious analytics**: no cookies, IPs, user agents or account identifiers; only event
   type, page path, optional structured metadata and a hashed session ID.
 
 ## Limitations
 
-- No live traffic-speed provider; OSRM durations are free-flow network estimates.
+- No live traffic-speed provider; route durations are network estimates. Mappls coverage depends on
+  the account and key; OSRM is used as a fallback.
 - Official Mumbai Traffic Police data may be unavailable; the scraper is implemented but
   intermittent, and failures are logged.
 - Coordinates are often locality centroids; 350 m corridor matching may miss or over-include
@@ -382,15 +431,17 @@ notifications, and a production-grade auth and deployment setup.
 ## Documentation
 
 - [System architecture and data flow diagrams](docs/architecture.md)
+- [Mappls (MapmyIndia) routing setup](docs/mapmyindia.md)
+- [Hosting and deployment guide](docs/deployment.md)
 - [Demonstration dataset details](docs/sample-dataset.md)
 - [Database schema notes](database/README.md)
 - FastAPI OpenAPI docs at `/docs` when the API is running
 
 ## Attribution
 
-© OpenStreetMap contributors (ODbL 1.0) · Weather data by Open-Meteo (CC BY 4.0) · Routing by OSRM ·
-Geocoding by Nominatim. Mumbai Traffic Police notices are public government information used for
-academic, non-commercial analysis.
+© OpenStreetMap contributors (ODbL 1.0) · Weather data by Open-Meteo (CC BY 4.0) · Routing by
+Mappls (MapmyIndia), with OSRM as a fallback · Geocoding by Nominatim. Mumbai Traffic Police notices
+are public government information used for academic, non-commercial analysis.
 
 UrbanFlow is an academic project. It is not affiliated with any government agency and must not be
 used as an official source of traffic instructions.

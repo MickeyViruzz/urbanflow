@@ -2,6 +2,13 @@
 .localdb/
 .localdb-run/
 
+# Local SQLite databases (default local mode)
+backend/data/
+backend/.test-data/
+*.db
+*.db-wal
+*.db-shm
+
 # Python
 backend/.venv/
 __pycache__/

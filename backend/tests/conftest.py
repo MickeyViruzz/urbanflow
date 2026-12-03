@@ -2,16 +2,17 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta
+from pathlib import Path
 
+_TEST_DB_PATH = Path(__file__).resolve().parents[1] / ".test-data" / "urbanflow_test.db"
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
-    "postgresql+psycopg://urbanflow@localhost:5433/urbanflow_test",
+    f"sqlite+pysqlite:///{_TEST_DB_PATH}",
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["DEMO_AUTOSEED"] = "false"
 os.environ["ADMIN_TOKEN"] = "test-admin-token"
 
-import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
@@ -23,17 +24,28 @@ from etl.loader import load_incidents, load_weather
 from etl.pipeline import ensure_sources
 
 
-def _create_test_database() -> None:
+def _prepare_test_database() -> None:
     url = make_url(TEST_DATABASE_URL)
-    admin_dsn = (
-        f"postgresql://{url.username}@{url.host or 'localhost'}:{url.port or 5432}/postgres"
-    )
-    with psycopg.connect(admin_dsn, autocommit=True) as connection:
-        exists = connection.execute(
-            "SELECT 1 FROM pg_database WHERE datname = %s", (url.database,)
-        ).fetchone()
-        if not exists:
-            connection.execute(f'CREATE DATABASE "{url.database}"')
+    if url.get_backend_name() == "postgresql":
+        import psycopg
+
+        admin_dsn = (
+            f"postgresql://{url.username}@{url.host or 'localhost'}:{url.port or 5432}/postgres"
+        )
+        with psycopg.connect(admin_dsn, autocommit=True) as connection:
+            exists = connection.execute(
+                "SELECT 1 FROM pg_database WHERE datname = %s", (url.database,)
+            ).fetchone()
+            if not exists:
+                connection.execute(f'CREATE DATABASE "{url.database}"')
+        return
+
+    database_file = Path(url.database)
+    database_file.parent.mkdir(parents=True, exist_ok=True)
+    for suffix in ("", "-wal", "-shm"):
+        candidate = Path(f"{database_file}{suffix}")
+        if candidate.exists():
+            candidate.unlink()
 
 
 def _seed(session) -> None:
@@ -141,7 +153,7 @@ def _seed(session) -> None:
 
 @pytest.fixture(scope="session")
 def client():
-    _create_test_database()
+    _prepare_test_database()
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as session:

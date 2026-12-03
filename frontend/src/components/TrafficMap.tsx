@@ -76,7 +76,7 @@ export function TrafficMap({
 
   return (
     <div
-      className={cx("relative overflow-hidden rounded-md border border-line", className)}
+      className={cx("relative overflow-hidden rounded-xl border border-line", className)}
       style={{ height }}
     >
       <MapContainer
@@ -129,11 +129,13 @@ export function TrafficMap({
           >
             <Tooltip direction="top" offset={[0, -4]} opacity={1} className="urbanflow-tooltip">
               <div className="max-w-[220px]">
-                <p className="text-[11px] font-semibold leading-4 text-ink">{incident.title}</p>
-                <p className="mt-0.5 text-[10px] text-muted">
+                <p className="text-[0.8125rem] font-semibold leading-5 text-ink">
+                  {incident.title}
+                </p>
+                <p className="mt-0.5 text-[0.8125rem] text-muted">
                   {incident.category} · {incident.location_name ?? "Location not reported"}
                 </p>
-                <p className="mt-0.5 text-[10px] text-muted">
+                <p className="mt-0.5 text-[0.8125rem] text-muted">
                   Status: {STATUS_LABELS[incident.status]}
                 </p>
               </div>
@@ -143,15 +145,13 @@ export function TrafficMap({
       </MapContainer>
 
       {showLegend && categories.length > 0 && (
-        <div className="pointer-events-none absolute bottom-8 left-3 z-[500] max-w-[calc(100%-24px)] rounded-md border border-line bg-white/95 px-3 py-2 shadow-card backdrop-blur-sm sm:bottom-3 sm:max-w-[calc(100%-80px)]">
-          <p className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.07em] text-muted">
-            Incident category
-          </p>
+        <div className="pointer-events-none absolute bottom-8 left-3 z-[500] max-w-[calc(100%-24px)] rounded-lg border border-line bg-surface/95 px-3 py-2 shadow-card backdrop-blur-sm sm:bottom-3 sm:max-w-[calc(100%-80px)]">
+          <p className="mb-1.5 text-[0.8125rem] font-medium text-muted">Incident category</p>
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {categories.map((category) => (
               <span
                 key={category}
-                className="flex items-center gap-1.5 text-[10.5px] leading-4 text-[#475467]"
+                className="flex items-center gap-1.5 text-[0.8125rem] leading-4 text-ink-soft"
               >
                 <span
                   className="h-1.5 w-1.5 rounded-full"
@@ -166,9 +166,11 @@ export function TrafficMap({
 
       {markers.length === 0 && (
         <div className="pointer-events-none absolute inset-0 z-[450] flex items-center justify-center">
-          <div className="rounded-md border border-line bg-white px-4 py-3 text-center shadow-card">
-            <p className="text-[12px] font-medium text-ink">No mapped records match these filters</p>
-            <p className="mt-0.5 text-[11px] text-muted">
+          <div className="rounded-lg border border-line bg-surface px-4 py-3 text-center shadow-card">
+            <p className="text-[0.875rem] font-medium text-ink">
+              No mapped records match these filters
+            </p>
+            <p className="mt-0.5 text-[0.8125rem] text-muted">
               Try a wider date range or a different category.
             </p>
           </div>

@@ -110,8 +110,7 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Mumbai · Overview"
-        title="Traffic overview"
+        title="Overview"
         description="A consolidated view of road disruptions, construction activity and weather risk derived from collected records."
         actions={
           <>
@@ -189,7 +188,7 @@ export default function OverviewPage() {
                 action={
                   <Link
                     to="/map"
-                    className="text-[11.5px] font-medium text-accent hover:text-accent-dark"
+                    className="text-[0.8125rem] font-medium text-accent hover:text-accent-dark"
                   >
                     Open map →
                   </Link>
@@ -211,7 +210,7 @@ export default function OverviewPage() {
                     onSelect={handleMarkerOpen}
                   />
                 )}
-                <p className="mt-2 text-[10.5px] leading-4 text-muted">
+                <p className="mt-2 text-[0.8125rem] leading-4 text-muted">
                   Marker positions are locality centroids or OpenStreetMap road-segment centres.
                   OSM records carry an unconfirmed status. Click a marker to open its record.
                 </p>
@@ -258,10 +257,10 @@ export default function OverviewPage() {
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-[20px] font-semibold tabular-nums text-ink">
+                      <span className="text-[1.25rem] font-semibold tabular-nums text-ink">
                         {formatNumber(total)}
                       </span>
-                      <span className="text-[10px] uppercase tracking-[0.06em] text-muted">
+                      <span className="text-[0.8125rem] uppercase tracking-[0.06em] text-muted">
                         records
                       </span>
                     </div>
@@ -269,14 +268,14 @@ export default function OverviewPage() {
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 px-4 pb-4">
                     {categories.map((entry) => (
                       <div key={entry.category} className="flex items-center justify-between gap-2">
-                        <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-[#475467]">
+                        <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-ink-soft">
                           <span
                             className="h-1.5 w-1.5 shrink-0 rounded-full"
                             style={{ backgroundColor: CATEGORY_COLORS[entry.category] }}
                           />
-                          <span className="truncate">{entry.category}</span>
+                          <span className="leading-5">{entry.category}</span>
                         </span>
-                        <span className="text-[11px] font-medium tabular-nums text-ink">
+                        <span className="text-[0.8125rem] font-medium tabular-nums text-ink">
                           {entry.count}
                         </span>
                       </div>
@@ -319,12 +318,12 @@ export default function OverviewPage() {
                     type="monotone"
                     dataKey="count"
                     name="Incidents"
-                    stroke="#1D4ED8"
+                    stroke="var(--chart-line)"
                     strokeWidth={2}
-                    fill="#DBEAFE"
+                    fill="var(--chart-line-soft)"
                     fillOpacity={0.55}
                     dot={false}
-                    activeDot={{ r: 3, strokeWidth: 0, fill: "#1D4ED8" }}
+                    activeDot={{ r: 3, strokeWidth: 0, fill: "var(--chart-line)" }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -355,12 +354,12 @@ export default function OverviewPage() {
                     axisLine={false}
                     tickFormatter={(value: string) => truncate(value, 17)}
                   />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "#F5F6F8" }} />
-                  <Bar dataKey="count" name="Incidents" fill="#1D4ED8" radius={[0, 4, 4, 0]} barSize={14}>
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-muted)" }} />
+                  <Bar dataKey="count" name="Incidents" fill="var(--chart-line)" radius={[0, 4, 4, 0]} barSize={14}>
                     <LabelList
                       dataKey="count"
                       position="right"
-                      style={{ fontSize: 10, fill: "#667085" }}
+                      style={{ fontSize: 11, fill: "var(--chart-axis)" }}
                     />
                   </Bar>
                 </BarChart>
@@ -376,65 +375,92 @@ export default function OverviewPage() {
                 action={
                   <Link
                     to="/disruptions"
-                    className="text-[11.5px] font-medium text-accent hover:text-accent-dark"
+                    className="text-[0.8125rem] font-medium text-accent hover:text-accent-dark"
                   >
                     All records →
                   </Link>
                 }
               />
-              <div className="overflow-x-auto">
-                <table className="w-full table-fixed text-left">
-                  <thead>
-                    <tr className="border-y border-line bg-[#FAFBFC] text-[10px] uppercase tracking-[0.06em] text-muted">
-                      <th className="w-auto px-4 py-2 font-medium">Incident</th>
-                      <th className="w-[104px] px-4 py-2 font-medium">Status</th>
-                      <th className="hidden w-[100px] px-4 py-2 font-medium sm:table-cell">
-                        Updated
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
+              {data.recent_updates.length === 0 ? (
+                <div className="p-4">
+                  <EmptyState
+                    title="No incidents recorded"
+                    description="Use the data pipeline to run a collection."
+                    compact
+                  />
+                </div>
+              ) : (
+                <>
+                  <ul className="divide-y divide-line border-t border-line sm:hidden">
                     {data.recent_updates.map((incident) => (
-                      <tr
-                        key={incident.id}
-                        className="cursor-pointer transition-colors hover:bg-[#FAFBFC]"
-                        onClick={() => openIncident(incident)}
-                      >
-                        <td className="px-4 py-2.5">
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              openIncident(incident);
-                            }}
-                            className="block w-full truncate text-left text-[12.5px] font-medium text-ink hover:text-accent"
-                          >
-                            {incident.title}
-                          </button>
-                          <span className="mt-0.5 block truncate text-[10.5px] text-muted">
-                            {incident.category} · {incident.location_name ?? "Location not reported"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <StatusBadge status={incident.status} />
-                        </td>
-                        <td className="hidden px-4 py-2.5 text-[11px] text-muted sm:table-cell">
-                          {relativeTime(incident.last_updated_at)}
-                        </td>
-                      </tr>
+                      <li key={incident.id}>
+                        <button
+                          type="button"
+                          onClick={() => openIncident(incident)}
+                          className="w-full px-4 py-3 text-left transition-colors hover:bg-surface-muted"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="text-[0.875rem] font-medium leading-5 text-ink">
+                              {incident.title}
+                            </p>
+                            <StatusBadge status={incident.status} />
+                          </div>
+                          <p className="mt-1 text-[0.8125rem] text-muted">
+                            {incident.category} ·{" "}
+                            {incident.location_name ?? "Location not reported"}
+                          </p>
+                        </button>
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-                {data.recent_updates.length === 0 && (
-                  <div className="p-4">
-                    <EmptyState
-                      title="No incidents recorded"
-                      description="Use the data pipeline to run a collection."
-                      compact
-                    />
+                  </ul>
+
+                  <div className="hidden overflow-x-auto sm:block">
+                    <table className="w-full table-fixed text-left">
+                      <thead>
+                        <tr className="border-y border-line bg-surface-muted text-[0.8125rem] text-muted">
+                          <th className="w-auto px-4 py-2 font-medium">Incident</th>
+                          <th className="w-[104px] px-4 py-2 font-medium">Status</th>
+                          <th className="hidden w-[100px] px-4 py-2 font-medium sm:table-cell">
+                            Updated
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {data.recent_updates.map((incident) => (
+                          <tr
+                            key={incident.id}
+                            className="cursor-pointer transition-colors hover:bg-surface-muted"
+                            onClick={() => openIncident(incident)}
+                          >
+                            <td className="px-4 py-2.5">
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  openIncident(incident);
+                                }}
+                                className="block w-full truncate text-left text-[0.84375rem] font-medium text-ink hover:text-accent"
+                              >
+                                {incident.title}
+                              </button>
+                              <span className="mt-0.5 block truncate text-[0.8125rem] text-muted">
+                                {incident.category} ·{" "}
+                                {incident.location_name ?? "Location not reported"}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <StatusBadge status={incident.status} />
+                            </td>
+                            <td className="hidden px-4 py-2.5 text-[0.8125rem] text-muted sm:table-cell">
+                              {relativeTime(incident.last_updated_at)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                )}
-              </div>
+                </>
+              )}
             </Card>
 
             <Card className="overflow-hidden xl:col-span-5">
@@ -444,7 +470,7 @@ export default function OverviewPage() {
                   action={
                     <Link
                       to="/disruptions"
-                      className="text-[11.5px] font-medium text-accent hover:text-accent-dark"
+                      className="text-[0.8125rem] font-medium text-accent hover:text-accent-dark"
                     >
                       View all →
                     </Link>
@@ -456,18 +482,18 @@ export default function OverviewPage() {
                       <button
                         type="button"
                         onClick={() => openIncident(incident)}
-                        className="w-full px-4 py-2.5 text-left transition-colors hover:bg-[#FAFBFC]"
+                        className="w-full px-4 py-2.5 text-left transition-colors hover:bg-surface-muted"
                       >
                         <div className="flex items-center justify-between gap-3">
                           <CategoryBadge category={incident.category} />
-                          <span className="shrink-0 text-[10px] text-muted">
+                          <span className="shrink-0 text-[0.8125rem] text-muted">
                             {formatShortDate(incident.published_at)}
                           </span>
                         </div>
-                        <p className="mt-1.5 truncate text-[12px] font-medium leading-4 text-ink">
+                        <p className="mt-1.5 truncate text-[0.8125rem] font-medium leading-4 text-ink">
                           {incident.title}
                         </p>
-                        <p className="mt-0.5 truncate text-[10.5px] text-muted">
+                        <p className="mt-0.5 truncate text-[0.8125rem] text-muted">
                           {incident.location_name ?? "Location not reported"} ·{" "}
                           {incident.source_name ?? "Source unavailable"}
                         </p>

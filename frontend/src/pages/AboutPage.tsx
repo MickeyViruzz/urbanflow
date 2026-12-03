@@ -1,400 +1,202 @@
-import { ArrowRight, ExternalLink } from "lucide-react";
-import type { ReactNode } from "react";
-import { Badge, Card, PageHeader, SectionTitle } from "../components/ui";
+import { ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
+import { PageHeader } from "../components/ui";
 
-function ArchitectureNode({
-  step,
-  title,
-  description,
-}: {
-  step: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex-1 rounded-md border border-line bg-[#FAFBFC] px-3 py-3">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-accent">{step}</p>
-      <p className="mt-1 text-[11.5px] font-medium text-ink">{title}</p>
-      <p className="mt-1 text-[10px] leading-4 text-muted">{description}</p>
-    </div>
-  );
-}
+const SOURCES = [
+  {
+    name: "OpenStreetMap",
+    detail: "Roadworks and construction segments through the Overpass API.",
+    status: "Live",
+  },
+  {
+    name: "Open-Meteo",
+    detail: "Daily Mumbai weather and a short forecast. No key required.",
+    status: "Live",
+  },
+  {
+    name: "Mumbai Traffic Police",
+    detail: "Public traffic notices. The source is often unavailable.",
+    status: "Intermittent",
+  },
+  {
+    name: "UrbanFlow sample",
+    detail: "Deterministic records used for evaluation and labelled demo.",
+    status: "Demo",
+  },
+];
 
-function Arrow() {
-  return (
-    <div className="hidden shrink-0 items-center px-1 lg:flex" aria-hidden="true">
-      <ArrowRight className="h-3.5 w-3.5 text-[#98A2B3]" />
-    </div>
-  );
-}
-
-function BulletList({ items }: { items: ReactNode[] }) {
-  return (
-    <ul className="space-y-2">
-      {items.map((item, index) => (
-        <li key={index} className="flex gap-2 text-[11.5px] leading-5 text-[#475467]">
-          <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[#98A2B3]" />
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const STACK = [
+  ["Frontend", "React, TypeScript, Vite, Tailwind CSS, Recharts, Leaflet"],
+  ["Backend", "Python, FastAPI, SQLAlchemy, Pydantic"],
+  ["Data", "Pandas, Requests, BeautifulSoup, scikit-learn, NLTK"],
+  ["Database", "SQLite locally, PostgreSQL in production"],
+];
 
 export default function AboutPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Project"
         title="About UrbanFlow"
-        description="A data engineering honours project that collects, processes and presents Mumbai road disruption intelligence from public data sources."
+        description="A small, traceable view of Mumbai's road disruptions, built from public data."
       />
 
-      <Card className="px-5 py-4">
-        <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
+      <section className="grid gap-8 border-t border-line pt-6 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <p className="max-w-2xl text-pretty text-[1.125rem] leading-8 text-ink">
+            Traffic information is spread across notices, maps and weather feeds. UrbanFlow puts
+            those records in one place, keeps the source attached, and makes the gaps visible.
+          </p>
+          <p className="mt-4 max-w-2xl text-[0.9375rem] leading-7 text-muted">
+            It is an academic data engineering project, not an official traffic service. Every
+            number on screen comes from a collected record, including clearly labelled sample data
+            for offline evaluation.
+          </p>
+        </div>
+        <div className="rounded-xl border border-line bg-surface-muted p-5 lg:col-span-5">
+          <p className="text-[0.8125rem] font-medium text-muted">What it does not claim</p>
+          <p className="mt-2 text-[0.875rem] leading-6 text-ink-soft">
+            It does not receive live traffic speeds, guarantee the fastest route, or confirm that an
+            unrecorded road is clear. Always follow official diversions and on-ground signage.
+          </p>
+        </div>
+      </section>
+
+      <section className="mt-12 border-t border-line pt-6">
+        <p className="text-[0.8125rem] font-medium text-muted">How it works</p>
+        <div className="mt-5 grid gap-8 sm:grid-cols-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-accent">
-              Problem statement
-            </p>
-            <p className="mt-2 text-[13px] leading-6 text-[#344054]">
-              Road disruptions in Mumbai are reported across scattered public notices, mapping
-              data and weather feeds. Commuters and civic teams have no single, traceable view of
-              what has been reported, where it applies or how reliable the source is. Information
-              is fragmented, inconsistently formatted and rarely linked back to its origin.
-            </p>
-            <p className="mt-2 text-[13px] leading-6 text-[#344054]">
-              UrbanFlow demonstrates an end-to-end data pipeline that acquires public records,
-              normalises and classifies their text, removes duplicates, stores them with source
-              attribution, and exposes the result through a transparent analytical interface.
+            <p className="font-mono text-[0.8125rem] text-accent">01</p>
+            <h2 className="mt-2 text-[0.9375rem] font-semibold text-ink">Collect</h2>
+            <p className="mt-1.5 text-[0.875rem] leading-6 text-muted">
+              Public sources are fetched on demand and each attempt is logged.
             </p>
           </div>
-          <div className="rounded-md border border-line bg-[#FAFBFC] px-4 py-3.5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-muted">
-              What this system does not claim
+          <div>
+            <p className="font-mono text-[0.8125rem] text-accent">02</p>
+            <h2 className="mt-2 text-[0.9375rem] font-semibold text-ink">Interpret</h2>
+            <p className="mt-1.5 text-[0.875rem] leading-6 text-muted">
+              Text is cleaned, classified, matched to a Mumbai locality and de-duplicated.
             </p>
-            <p className="mt-2 text-[11.5px] leading-5 text-[#475467]">
-              UrbanFlow is not an official traffic control system. It does not receive live traffic
-              speeds, guarantee the fastest route, or confirm that an unrecorded road is clear.
-              Every result is limited to records the pipeline has actually collected and stored.
+          </div>
+          <div>
+            <p className="font-mono text-[0.8125rem] text-accent">03</p>
+            <h2 className="mt-2 text-[0.9375rem] font-semibold text-ink">Check</h2>
+            <p className="mt-1.5 text-[0.875rem] leading-6 text-muted">
+              A route is compared with reported disruptions, and the source stays one click away.
             </p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              <Badge className="border-[#B2DDFF] bg-[#EFF8FF] text-[#175CD3]">Descriptive analytics</Badge>
-              <Badge className="border-line bg-white text-[#475467]">Source-attributed</Badge>
-              <Badge className="border-line bg-white text-[#475467]">Mumbai coverage</Badge>
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-12 border-t border-line pt-6">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[0.8125rem] font-medium text-muted">Sources</p>
+            <h2 className="mt-1 text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+              What UrbanFlow reads
+            </h2>
+          </div>
+          <Link
+            to="/data-sources"
+            className="text-[0.875rem] font-medium text-accent hover:underline"
+          >
+            Open the pipeline
+          </Link>
+        </div>
+        <div className="mt-5 divide-y divide-line border-y border-line">
+          {SOURCES.map((source) => (
+            <div
+              key={source.name}
+              className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+            >
+              <div>
+                <p className="text-[0.9375rem] font-medium text-ink">{source.name}</p>
+                <p className="mt-0.5 text-[0.8125rem] leading-5 text-muted">{source.detail}</p>
+              </div>
+              <span
+                className={
+                  source.status === "Live"
+                    ? "shrink-0 text-[0.8125rem] font-medium text-success"
+                    : source.status === "Intermittent"
+                      ? "shrink-0 text-[0.8125rem] font-medium text-warning"
+                      : "shrink-0 text-[0.8125rem] font-medium text-muted"
+                }
+              >
+                {source.status}
+              </span>
             </div>
-          </div>
+          ))}
         </div>
-      </Card>
+      </section>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-7">
-          <SectionTitle
-            title="Project objectives"
-            description="What the implementation is designed to demonstrate"
-          />
-          <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
-            {[
-              ["Acquire", "Collect permitted public traffic, construction and weather data."],
-              ["Process", "Normalise dates, clean text, extract locations, classify and deduplicate."],
-              ["Store", "Model records in PostgreSQL with sources, constraints and collection logs."],
-              ["Explain", "Present provenance, processing quality and uncertainty in the interface."],
-              ["Analyse", "Derive descriptive trends and first-party usage analytics from stored data."],
-              ["Apply", "Provide a corridor-based route disruption check with routing-engine context."],
-            ].map(([title, description], index) => (
-              <div key={title} className="rounded-md border border-line px-3 py-2.5">
-                <p className="text-[9.5px] font-semibold uppercase tracking-[0.06em] text-accent">
-                  0{index + 1} · {title}
-                </p>
-                <p className="mt-1 text-[11px] leading-5 text-[#475467]">{description}</p>
+      <section className="mt-12 grid gap-8 border-t border-line pt-6 lg:grid-cols-2">
+        <div>
+          <p className="text-[0.8125rem] font-medium text-muted">Built with</p>
+          <dl className="mt-4 space-y-3">
+            {STACK.map(([group, detail]) => (
+              <div key={group} className="border-b border-line pb-3 last:border-0">
+                <dt className="text-[0.8125rem] font-medium text-muted">{group}</dt>
+                <dd className="mt-0.5 text-[0.875rem] leading-6 text-ink-soft">{detail}</dd>
               </div>
             ))}
-          </div>
-        </Card>
-
-        <Card className="xl:col-span-5">
-          <SectionTitle
-            title="Data acquisition"
-            description="Public sources, access method and current status"
-          />
-          <div className="divide-y divide-line border-t border-line">
-            {[
-              {
-                name: "Open-Meteo",
-                method: "REST API",
-                detail: "Daily Mumbai weather observations and forecast. No API key.",
-                status: "Working",
-                live: true,
-              },
-              {
-                name: "OpenStreetMap / Overpass",
-                method: "REST API",
-                detail:
-                  "Road segments tagged as construction within the Mumbai coverage box. OSM does not confirm operational status, so these records are marked unknown.",
-                status: "Working",
-                live: true,
-              },
-              {
-                name: "Mumbai Traffic Police notices",
-                method: "BeautifulSoup scraper",
-                detail:
-                  "robots.txt checked before fetching. Inaccessible from this environment; failures are logged, not replaced with invented data. Notices are stored with an unknown status unless structured validity dates are available.",
-                status: "Intermittent",
-                live: false,
-              },
-              {
-                name: "UrbanFlow demonstration dataset",
-                method: "Deterministic sample",
-                detail: "Synthetic records used for academic evaluation and always labelled demo.",
-                status: "Sample",
-                live: false,
-              },
-            ].map((source) => (
-              <div key={source.name} className="px-4 py-2.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[11.5px] font-medium text-ink">{source.name}</p>
-                    <p className="mt-0.5 text-[10px] text-muted">{source.method}</p>
-                  </div>
-                  <Badge
-                    className={
-                      source.live
-                        ? "border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]"
-                        : source.status === "Intermittent"
-                          ? "border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]"
-                          : "border-line bg-[#F9FAFB] text-[#475467]"
-                    }
-                  >
-                    {source.status}
-                  </Badge>
-                </div>
-                <p className="mt-1 text-[10.5px] leading-4 text-muted">{source.detail}</p>
-              </div>
-            ))}
-          </div>
-          <div className="border-t border-line px-4 py-2.5">
-            <p className="text-[10px] leading-4 text-muted">
-              No restricted site is bypassed. If a source cannot be collected, its failure is
-              visible in the pipeline log and the application states the limitation.
-            </p>
-          </div>
-        </Card>
-      </div>
-
-      <Card className="mt-4">
-        <SectionTitle
-          title="System architecture"
-          description="Local-first stack designed to run without distributed infrastructure"
-        />
-        <div className="flex flex-col gap-2 px-4 pb-4 lg:flex-row lg:items-stretch">
-          <ArchitectureNode
-            step="01 · Sources"
-            title="Public data"
-            description="Open-Meteo, OpenStreetMap Overpass, traffic-police notices, labelled sample data."
-          />
-          <Arrow />
-          <ArchitectureNode
-            step="02 · Extract"
-            title="Python collectors"
-            description="Requests, BeautifulSoup, pandas. Source-specific parsers and graceful failure."
-          />
-          <Arrow />
-          <ArchitectureNode
-            step="03 · Transform"
-            title="ETL + NLP"
-            description="Clean, parse, classify (TF-IDF/SVM), extract locations, summarise, validate, deduplicate."
-          />
-          <Arrow />
-          <ArchitectureNode
-            step="04 · Store"
-            title="PostgreSQL"
-            description="Incidents, weather, sources, run logs and first-party analytics events."
-          />
-          <Arrow />
-          <ArchitectureNode
-            step="05 · Serve"
-            title="FastAPI + React"
-            description="Typed REST endpoints queried by a React, Tailwind, Recharts and Leaflet interface."
-          />
+          </dl>
         </div>
-        <div className="border-t border-line px-4 py-3">
-          <div className="flex flex-col gap-2 text-[10.5px] leading-5 text-muted lg:flex-row lg:items-center lg:justify-between">
-            <p>
-              <span className="font-medium text-[#344054]">Data flow:</span> fetch → normalise →
-              clean text → classify + extract location → validate → fingerprint/deduplicate → load →
-              aggregate on query → visualise.
-            </p>
-            <p className="shrink-0">
-              External routing: Nominatim geocoding and OSRM route geometry
-            </p>
-          </div>
+        <div>
+          <p className="text-[0.8125rem] font-medium text-muted">Limits</p>
+          <ul className="mt-4 space-y-3">
+            {[
+              "No live traffic-speed provider. Route durations are network estimates.",
+              "Locations are often locality centroids, not exact incident positions.",
+              "OpenStreetMap records have an unconfirmed status and no start date.",
+            ].map((item) => (
+              <li
+                key={item}
+                className="flex gap-2.5 text-[0.875rem] leading-6 text-ink-soft before:mt-2.5 before:h-1 before:w-1 before:shrink-0 before:rounded-full before:bg-subtle"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
-      </Card>
+      </section>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-7">
-          <SectionTitle
-            title="Text analytics & classification"
-            description="Transparent, reproducible and explainable during evaluation"
-          />
-          <div className="px-4 pb-4">
-            <BulletList
-              items={[
-                "HTML stripping, whitespace normalisation, NLTK tokenisation and English stopword removal.",
-                "TF-IDF (unigrams + bigrams) with a linear SVM trained on a compact, in-repository labelled notice corpus.",
-                "Deterministic keyword rules act as a guardrail for unambiguous notices and as a fallback if the model is unavailable.",
-                "Location extraction matches notice text against a curated Mumbai gazetteer; no generative model invents a location.",
-                "Extractive summarisation scores sentences by content-word frequency for a short, deterministic summary.",
-                "Categories: Accident, Road Closure, Construction, Traffic Diversion, Public Event, Parking Restriction and Other.",
-              ]}
-            />
-            <p className="mt-3 text-[10.5px] leading-4 text-muted">
-              Classification is an aid, not a legal determination. Ambiguous notices can be
-              misclassified; the category and method are stored with the processed record so the
-              result can be inspected.
-            </p>
-          </div>
-        </Card>
-
-        <Card className="xl:col-span-5">
-          <SectionTitle
-            title="Technology stack"
-            description="Stable, local dependencies suitable for a student team"
-          />
-          <div className="space-y-2.5 px-4 pb-4">
-            {[
-              ["Frontend", "React 18, TypeScript, Tailwind CSS, Recharts, Leaflet / React-Leaflet"],
-              ["Backend", "Python 3.12, FastAPI, SQLAlchemy 2, Pydantic"],
-              ["Data engineering", "Pandas, Requests, BeautifulSoup4, scikit-learn, NLTK"],
-              ["Database", "PostgreSQL 16 with constraints and indexes"],
-              ["External services", "Open-Meteo API, OpenStreetMap Overpass, Nominatim, OSRM"],
-              ["Quality", "Pytest for ETL and API logic, TypeScript type checking, Vite production build"],
-            ].map(([group, detail]) => (
-              <div key={group} className="border-b border-line pb-2 last:border-0 last:pb-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.05em] text-muted">
-                  {group}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-5 text-[#344054]">{detail}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Card>
-          <SectionTitle
-            title="Demonstration data"
-            description="Sample records are deliberately separated from live collection"
-          />
-          <div className="px-4 pb-4">
-            <BulletList
-              items={[
-                "The deterministic sample dataset is generated in-repository with a fixed seed and documented schema.",
-                "Every sample incident stores origin = demo and points to the UrbanFlow Demonstration Dataset source.",
-                "Demo records are labelled in tables, map records, charts, the dashboard banner and the detail panel.",
-                "Demo and live data can be filtered separately throughout the interface.",
-                "Synthetic weather is used only if no live Open-Meteo data is available.",
-                "The dataset exists to make evaluation possible without internet access; it is never described as live.",
-              ]}
-            />
-          </div>
-        </Card>
-
-        <Card>
-          <SectionTitle
-            title="Limitations"
-            description="Known constraints stated explicitly rather than hidden"
-          />
-          <div className="px-4 pb-4">
-            <BulletList
-              items={[
-                "No live traffic-speed provider is integrated. OSRM durations are free-flow network estimates.",
-                "Official Mumbai Traffic Police notices may be unavailable to automated collection; this is logged per run.",
-                "Incident locations are often locality centroids; OpenStreetMap roadworks use the road-segment centre. Corridor matching uses ±350 m and can miss or over-include records.",
-                "OpenStreetMap construction tags describe mapped infrastructure, not a confirmed active closure or start/end date. Those records are shown with an unknown status; route checks only consider OSM records edited within the last 12 months.",
-                "Weather correlation is descriptive; a small or incomplete sample limits interpretation.",
-                "The admin token protects the refresh endpoint but is not a full authentication or authorisation system.",
-                "Site analytics are first-party and only cover usage of this application, not external audiences.",
-              ]}
-            />
-          </div>
-        </Card>
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-8">
-          <SectionTitle title="Future scope" description="Realistic next steps for the project" />
-          <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
-            {[
-              ["Official data partnerships", "Formal access to municipal advisory feeds or IMD alerts with documented terms."],
-              ["Scheduled collection", "Cron or a lightweight scheduler with alerting on failed runs and source drift."],
-              ["Road-network matching", "PostGIS and a road graph to snap incidents to route segments instead of straight-line corridors."],
-              ["Verification workflow", "Human review states for collected notices and confidence-aware public display."],
-              ["Richer analytics", "Weekly seasonality, hotspot detection and source-quality reporting once enough data exists."],
-              ["User features", "Saved routes and opt-in disruption notifications with privacy-preserving design."],
-            ].map(([title, description]) => (
-              <div key={title} className="rounded-md border border-line px-3 py-2.5">
-                <p className="text-[11px] font-medium text-ink">{title}</p>
-                <p className="mt-1 text-[10.5px] leading-4 text-muted">{description}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card className="xl:col-span-4">
-          <SectionTitle
-            title="Data ethics & attribution"
-            description="Public data handled transparently"
-          />
-          <div className="px-4 pb-4">
-            <p className="text-[11.5px] leading-5 text-[#475467]">
-              The pipeline respects robots.txt, applies request timeouts, avoids aggressive polling
-              and does not bypass access controls. First-party analytics record page, search and
-              feature events only; no IP address, user agent, cookie or account identifier is
-              stored.
-            </p>
-            <div className="mt-3 space-y-1.5 text-[10.5px]">
-              <a
-                href="https://www.openstreetmap.org/copyright"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 font-medium text-accent hover:text-accent-dark"
-              >
-                © OpenStreetMap contributors (ODbL) <ExternalLink className="h-2.5 w-2.5" />
-              </a>
-              <a
-                href="https://open-meteo.com/"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 font-medium text-accent hover:text-accent-dark"
-              >
-                Weather data by Open-Meteo (CC BY 4.0) <ExternalLink className="h-2.5 w-2.5" />
-              </a>
-              <a
-                href="https://project-osrm.org/"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 font-medium text-accent hover:text-accent-dark"
-              >
-                Routing by OSRM <ExternalLink className="h-2.5 w-2.5" />
-              </a>
-              <a
-                href="https://nominatim.openstreetmap.org/"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 font-medium text-accent hover:text-accent-dark"
-              >
-                Geocoding by Nominatim <ExternalLink className="h-2.5 w-2.5" />
-              </a>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      <p className="mt-5 text-center text-[10.5px] text-muted">
-        UrbanFlow · Data Engineering Honours project · Records are presented for analysis and never
-        substitute for official traffic instructions.
-      </p>
+      <section className="mt-12 border-t border-line pt-6">
+        <p className="text-[0.8125rem] font-medium text-muted">Attribution</p>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[0.8125rem]">
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-accent hover:underline"
+          >
+            © OpenStreetMap contributors <ExternalLink className="h-3 w-3" />
+          </a>
+          <a
+            href="https://open-meteo.com/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-accent hover:underline"
+          >
+            Open-Meteo <ExternalLink className="h-3 w-3" />
+          </a>
+          <a
+            href="https://about.mappls.com/api/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-accent hover:underline"
+          >
+            Mappls routing <ExternalLink className="h-3 w-3" />
+          </a>
+          <a
+            href="https://project-osrm.org/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-accent hover:underline"
+          >
+            OSRM fallback <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+      </section>
     </>
   );
 }

@@ -45,21 +45,21 @@ export function ChartTooltip({
 }: ChartTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div className="min-w-[140px] rounded-md border border-line bg-white px-3 py-2 shadow-panel">
-      <p className="mb-1 text-[11px] font-medium text-muted">
+    <div className="min-w-[140px] rounded-lg border border-line bg-surface px-3 py-2 shadow-panel">
+      <p className="mb-1 text-[0.8125rem] font-medium text-muted">
         {formatTooltipLabel(label, labelType)}
       </p>
       <div className="space-y-0.5">
         {payload.map((item, index) => (
           <div key={`${item.name ?? index}`} className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 text-[11.5px] text-[#475467]">
+            <span className="flex items-center gap-1.5 text-[0.8125rem] text-ink-soft">
               <span
                 className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: item.color ?? "#1D4ED8" }}
+                style={{ backgroundColor: item.color ?? "var(--chart-line)" }}
               />
               {item.name ?? item.dataKey}
             </span>
-            <span className="text-[11.5px] font-medium text-ink tabular-nums">
+            <span className="text-[0.8125rem] font-medium text-ink tabular-nums">
               {typeof item.value === "number" ? item.value.toLocaleString("en-IN") : item.value}
               {valueSuffix}
             </span>
@@ -71,11 +71,20 @@ export function ChartTooltip({
 }
 
 export const axisStyle = {
-  fontSize: 11,
-  fill: "#667085",
+  fontSize: 12,
+  fill: "var(--chart-axis)",
 } as const;
 
-export const gridStroke = "#EDF0F3";
+export const gridStroke = "var(--chart-grid)";
+
+export const chartColors = {
+  line: "var(--chart-line)",
+  lineSoft: "var(--chart-line-soft)",
+  second: "var(--chart-second)",
+  success: "var(--success)",
+  warning: "var(--warning)",
+  danger: "var(--danger)",
+} as const;
 
 export function ChartCard({
   title,
@@ -131,7 +140,7 @@ export function ChartLegend({
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 ${className}`}>
       {items.map((item) => (
-        <span key={item.label} className="flex items-center gap-1.5 text-[11px] text-muted">
+        <span key={item.label} className="flex items-center gap-1.5 text-[0.8125rem] text-muted">
           <LegendDot color={item.color} />
           {item.label}
           {item.value !== undefined && (

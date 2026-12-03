@@ -1,6 +1,7 @@
 # Database
 
-UrbanFlow uses PostgreSQL 16 as its primary store.
+UrbanFlow uses SQLite for the default local demo (`backend/data/urbanflow.db`) and PostgreSQL 16
+for production or advanced local use. Both share the same SQLAlchemy models and constraints.
 
 ## Initialisation
 
@@ -16,8 +17,9 @@ This command is safe to run repeatedly. It is also invoked automatically by the 
 
 ## `schema.sql`
 
-`schema.sql` is a `pg_dump --schema-only` snapshot of the current schema. It is provided for
-documentation and for manual database setup, not applied automatically:
+The default SQLite schema is created automatically by SQLAlchemy; no SQL file is needed. The
+PostgreSQL snapshot below is provided for documentation and manual database setup, not applied
+automatically:
 
 ```bash
 createdb urbanflow
@@ -60,9 +62,10 @@ pg_dump -h 127.0.0.1 -p 5433 -U urbanflow -d urbanflow --schema-only \
 
 ## Local development
 
-`scripts/start_db.sh` creates a cluster in `.localdb/` on port **5433** and creates the
-`urbanflow` database. The default connection string in `backend/.env.example` matches this setup.
-The cluster is separate from any system PostgreSQL service.
+The default local mode needs no database server: `make setup` creates the SQLite file and seeds it.
+For PostgreSQL, `scripts/start_db.sh` creates a cluster in `.localdb/` on port **5433** and creates
+the `urbanflow` database. Set `DATABASE_URL=postgresql+psycopg://urbanflow@localhost:5433/urbanflow`
+in `backend/.env` to use it. The cluster is separate from any system PostgreSQL service.
 
 The local cluster uses trust authentication for developer convenience. It is not a production
 database configuration.

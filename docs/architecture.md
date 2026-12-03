@@ -21,7 +21,7 @@ flowchart LR
         VA["Validate & deduplicate\nfingerprints · content hashes"]
     end
 
-    subgraph DB["PostgreSQL 16"]
+    subgraph DB["Project database\nSQLite locally · PostgreSQL in production"]
         INC["incidents"]
         WX["weather_observations"]
         SRC["data_sources"]
@@ -80,7 +80,7 @@ sequenceDiagram
     participant X as Source extractor
     participant N as Normaliser + NLP
     participant L as Loader
-    participant DB as PostgreSQL
+    participant DB as Project database
 
     CLI->>P: run source(s)
     P->>DB: insert collection_log (running)
@@ -252,9 +252,10 @@ method and confidence are stored in the processed record metadata.
 ```mermaid
 flowchart LR
     B["Browser\nReact SPA · :5173"] -->|"/api via Vite proxy"| F["FastAPI · :8000"]
-    F --> PG["PostgreSQL · :5433\n(local cluster or Docker)"]
+    F --> PG["SQLite file by default\nbackend/data/urbanflow.db\nor PostgreSQL · :5433"]
     F --> NOM["Nominatim"]
-    F --> OSRM["OSRM public demo"]
+    F --> MMI["Mappls routing"]
+    F -. fallback .-> OSRM["OSRM public demo"]
     ETL["Python ETL\nCLI or admin task"] --> PG
     ETL --> EXT["Traffic police site\nOverpass · Open-Meteo"]
 ```

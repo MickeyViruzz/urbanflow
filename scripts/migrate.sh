@@ -4,6 +4,17 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT="${DB_PORT:-5433}"
+
+DB_URL="${DATABASE_URL:-}"
+if [ -z "$DB_URL" ] && [ -f "$ROOT/backend/.env" ]; then
+  DB_URL="$(grep -E '^DATABASE_URL=' "$ROOT/backend/.env" | head -1 | cut -d= -f2- || true)"
+fi
+case "$DB_URL" in
+  sqlite*|"")
+    echo "Using the default SQLite database; schema is created automatically. Nothing to migrate."
+    exit 0
+    ;;
+esac
 DB_USER="${DB_USER:-urbanflow}"
 DB_NAME="${DB_NAME:-urbanflow}"
 DB_HOST="${DB_HOST:-127.0.0.1}"

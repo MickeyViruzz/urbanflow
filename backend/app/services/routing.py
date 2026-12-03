@@ -36,6 +36,102 @@ class RouteOption:
     hazards: list[dict]
 
 
+def _decode_polyline(value: str, precision: int = 5) -> list[tuple[float, float]]:
+    """Decode a Google-style encoded polyline when a provider returns one."""
+    coordinates: list[tuple[float, float]] = []
+    index = latitude = longitude = 0
+    factor = 10**precision
+    length = len(value)
+    while index < length:
+        for target in ("latitude", "longitude"):
+            result = shift = 0
+            while True:
+                if index >= length:
+                    return coordinates
+                byte = ord(value[index]) - 63
+                index += 1
+                result |= (byte & 0x1F) << shift
+                shift += 5
+                if byte < 0x20:
+                    break
+            delta = ~(result >> 1) if result & 1 else result >> 1
+            if target == "latitude":
+                latitude += delta
+            else:
+                longitude += delta
+        coordinates.append((latitude / factor, longitude / factor))
+    return coordinates
+
+
+def _mappls_geometry(value) -> list[tuple[float, float]]:
+    if isinstance(value, dict):
+        coordinates = value.get("coordinates") or []
+        return [(float(lat), float(lon)) for lon, lat in coordinates]
+    if isinstance(value, str) and value:
+        return _decode_polyline(value)
+    return []
+
+
+def _fetch_mappls(origin: GeocodeResult, destination: GeocodeResult) -> list[RouteOption]:
+    """Fetch driving routes from Mappls (MapmyIndia)."""
+    if not settings.mapmyindia_api_key:
+        raise RoutingError("Mappls API key is not configured")
+
+    base_url = settings.mapmyindia_base_url.rstrip("/")
+    url = (
+        f"{base_url}/route/direction/route_adv/driving/"
+        f"{origin.longitude},{origin.latitude};{destination.longitude},{destination.latitude}"
+    )
+    try:
+        response = requests.get(
+            url,
+            params={
+                "access_token": settings.mapmyindia_api_key,
+                "steps": "false",
+                "alternatives": 2,
+                "geometries": "geojson",
+                "overview": "full",
+            },
+            timeout=20,
+            headers={"User-Agent": settings.http_user_agent, "Accept": "application/json"},
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except requests.HTTPError as error:
+        status = getattr(error.response, "status_code", None)
+        raise RoutingError(f"Mappls routing request failed (HTTP {status})") from None
+    except (requests.RequestException, ValueError):
+        raise RoutingError("Mappls routing service is unavailable") from None
+
+    if str(payload.get("code", "")).lower() != "ok" or not payload.get("routes"):
+        raise RoutingError("Mappls could not calculate a route between those locations")
+
+    options: list[RouteOption] = []
+    seen: set[tuple[float, float]] = set()
+    for index, route in enumerate(payload["routes"]):
+        geometry = _mappls_geometry(route.get("geometry"))
+        if len(geometry) < 2:
+            continue
+        distance = float(route.get("distance", 0))
+        duration = float(route.get("duration", 0))
+        signature = (round(distance / 50), round(duration / 30))
+        if signature in seen:
+            continue
+        seen.add(signature)
+        options.append(
+            RouteOption(
+                option_id="primary" if index == 0 else f"alternative-{index}",
+                distance_m=distance,
+                duration_s=duration,
+                geometry=geometry,
+                hazards=[],
+            )
+        )
+    if not options:
+        raise RoutingError("Mappls returned no usable route geometry")
+    return options
+
+
 def _fetch_osrm(origin: GeocodeResult, destination: GeocodeResult) -> list[RouteOption]:
     url = (
         f"{settings.osrm_base_url}/route/v1/driving/"
@@ -88,6 +184,39 @@ def _fetch_osrm(origin: GeocodeResult, destination: GeocodeResult) -> list[Route
     return options
 
 
+def _fetch_routes(origin: GeocodeResult, destination: GeocodeResult) -> tuple[
+    list[RouteOption], str, str, bool, str | None
+]:
+    """Return routes plus provider metadata, falling back to OSRM if needed."""
+    provider_error: str | None = None
+    if settings.mapmyindia_api_key:
+        try:
+            return (
+                _fetch_mappls(origin, destination),
+                "Mappls (MapmyIndia)",
+                "mappls",
+                False,
+                None,
+            )
+        except RoutingError as error:
+            provider_error = str(error)
+
+    try:
+        return (
+            _fetch_osrm(origin, destination),
+            "OSRM",
+            "osrm",
+            provider_error is not None,
+            provider_error,
+        )
+    except RoutingError as error:
+        if provider_error:
+            raise RoutingError(
+                f"Mappls routing failed ({provider_error}); OSRM fallback also failed ({error})."
+            ) from None
+        raise
+
+
 def _incidents_near(option: RouteOption, incidents: list[Incident]) -> list[dict]:
     hazards: list[dict] = []
     for incident in incidents:
@@ -130,7 +259,9 @@ def check_route(session: Session, origin_query: str, destination_query: str) -> 
         )
     ).all()
 
-    options = _fetch_osrm(origin, destination)
+    options, routing_engine, routing_provider, routing_fallback, fallback_reason = _fetch_routes(
+        origin, destination
+    )
     primary = options[0]
     for option in options:
         option.hazards = _incidents_near(option, incidents)
@@ -206,13 +337,25 @@ def check_route(session: Session, origin_query: str, destination_query: str) -> 
             "statuses_considered": ["active", "upcoming", "unknown"],
             "unknown_lookback_days": UNKNOWN_RECORD_LOOKBACK_DAYS,
             "dataset_origins": dataset_origins,
-            "routing_engine": "OSRM public demo server",
+            "routing_engine": routing_engine,
+            "routing_provider": routing_provider,
+            "routing_fallback": routing_fallback,
+            "routing_fallback_reason": fallback_reason,
+            "mapmyindia_configured": bool(settings.mapmyindia_api_key),
             "routing_note": (
-                "Distance and duration are free-flow network estimates from OSRM, not live "
-                "traffic speeds. Active, upcoming and status-unknown mapped records are matched "
-                "geometrically to a corridor around the route. OSM records are considered only "
-                "when edited within the last 12 months and remain unconfirmed. These are "
-                "reported disruptions, not confirmed closures."
+                "Route geometry and duration come from Mappls (MapmyIndia). "
+                if routing_provider == "mappls"
+                else (
+                    "Mappls was unavailable, so route geometry and duration came from the OSRM "
+                    "fallback. "
+                    if routing_fallback
+                    else "Route geometry and duration came from the OSRM public demo service. "
+                )
+            )
+            + (
+                "Durations are network estimates, not live traffic speeds. Reported disruptions "
+                "within a corridor around the route are matched geometrically; these are "
+                "collected records, not confirmed closures."
             ),
         },
         "disclaimer": (

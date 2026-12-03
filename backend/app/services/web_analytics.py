@@ -24,10 +24,10 @@ FEATURE_LABELS = {
     "page_view": "Page views",
     "search": "Searches",
     "map_interaction": "Map interactions",
-    "incident_view": "Incident detail views",
+    "incident_view": "Incident views",
     "route_check": "Route checks",
-    "filter_apply": "Filter applications",
-    "feature_use": "Other feature usage",
+    "filter_apply": "Filters",
+    "feature_use": "Other",
 }
 
 MAX_METADATA_KEYS = 10

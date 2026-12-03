@@ -310,6 +310,10 @@ export interface RouteResponse {
     unknown_lookback_days: number;
     dataset_origins: { live: number; demo: number };
     routing_engine: string;
+    routing_provider: "mappls" | "osrm";
+    routing_fallback: boolean;
+    routing_fallback_reason: string | null;
+    mapmyindia_configured: boolean;
     routing_note: string;
   };
   disclaimer: string;
