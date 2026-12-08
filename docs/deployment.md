@@ -14,19 +14,24 @@ cheapest managed path and a single-VPS setup.
 > Hostinger VPS, DigitalOcean, Hetzner and similar VPS plans work. Hostinger's shared web hosting
 > does not run this backend.
 
-## Option A: Render (current blueprint)
+## Option A: Render API + Vercel frontend (current demo)
 
-The repository already contains `render.yaml`.
+The repository contains `render.yaml` for the API only. It creates `urbanflow-api` with a SQLite
+file, so the free demo does not depend on an expiring PostgreSQL instance. The React frontend is
+deployed on Vercel and proxies `/api` to this service.
 
 1. Push the repository to GitHub.
 2. In Render, choose **New Blueprint** and select the repository.
-3. Render creates:
-   - `urbanflow-api` (Python web service),
-   - `urbanflow-web` (static site),
-   - `urbanflow-db` (PostgreSQL).
+3. Render creates `urbanflow-api` (Python web service) with SQLite.
 4. Set `MAPMYINDIA_API_KEY` on `urbanflow-api` in the Render dashboard. It is marked `sync: false`
    in the blueprint so the secret is not committed.
-5. Open the web service URL. The API seeds the labelled demo dataset on first boot.
+5. Deploy the frontend to Vercel using the steps in the Vercel section below.
+6. Open the API health endpoint and confirm `database: ok`. The API seeds the labelled demo
+   dataset on first boot.
+
+SQLite data resets when the Render service redeploys or restarts. That is acceptable for a demo
+because `DEMO_AUTOSEED=true` reseeds it. For persistent data, set `DATABASE_URL` to a PostgreSQL
+connection string.
 
 Free Render instances sleep after inactivity. For a demo or viva, run locally instead.
 

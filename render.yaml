@@ -1,9 +1,10 @@
-databases:
-  - name: urbanflow-db
-    databaseName: urbanflow
-    user: urbanflow
-    plan: free
-    region: singapore
+# UrbanFlow demo deployment
+#
+# The React frontend is deployed on Vercel.
+# This blueprint hosts only the FastAPI service, using a SQLite file so the
+# free demo does not depend on an expiring PostgreSQL instance.
+#
+# For persistent data, replace DATABASE_URL with a PostgreSQL connection string.
 
 services:
   - type: web
@@ -19,38 +20,15 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.7
       - key: DATABASE_URL
-        fromDatabase:
-          name: urbanflow-db
-          property: connectionString
+        value: sqlite+pysqlite:///./data/urbanflow.db
       - key: CORS_ORIGINS
-        fromService:
-          type: web
-          name: urbanflow-web
-          envVarKey: RENDER_EXTERNAL_URL
+        value: https://urbanflow-sandy.vercel.app,https://urbanflow-mickeyyy.vercel.app
       - key: DEMO_AUTOSEED
         value: "true"
+      # Demo-only token. Use a generated secret outside a classroom demo.
       - key: ADMIN_TOKEN
-        generateValue: true
+        value: urbanflow-admin
       - key: HTTP_USER_AGENT
         value: UrbanFlowAcademicProject/1.0 (student project; +https://github.com/MickeyViruzz/urbanflow)
       - key: MAPMYINDIA_API_KEY
         sync: false
-
-  - type: web
-    name: urbanflow-web
-    runtime: static
-    plan: free
-    region: singapore
-    rootDir: frontend
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    envVars:
-      - key: VITE_API_BASE_URL
-        fromService:
-          type: web
-          name: urbanflow-api
-          envVarKey: RENDER_EXTERNAL_URL
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html

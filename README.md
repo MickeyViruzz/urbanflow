@@ -19,9 +19,10 @@ live data, and all dashboard values are computed from database records.
 | Repository | https://github.com/MickeyViruzz/urbanflow |
 
 The React frontend is deployed on **Vercel** and proxies `/api` to the FastAPI service on **Render**.
-The API and a PostgreSQL 16 database are defined in `render.yaml`, and the database is seeded with
-the labelled demo dataset on first boot. Free instances sleep after inactivity, so the first request
-can take up to a minute to wake.
+The hosted demo API uses a SQLite file because the free Render PostgreSQL instance expired; it
+reseeds the labelled demo dataset on boot. For persistent data, set `DATABASE_URL` to a PostgreSQL
+connection string. Free instances sleep after inactivity, so the first request can take up to a
+minute to wake.
 
 **For an evaluation or viva, prefer the local setup below.** It starts in seconds, needs no account,
 database server or Docker, and is not affected by free-tier sleeping.
