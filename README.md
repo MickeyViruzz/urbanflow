@@ -431,6 +431,7 @@ notifications, and a production-grade auth and deployment setup.
 ## Documentation
 
 - [System architecture and data flow diagrams](docs/architecture.md)
+- [Viva guide: what to show and what to say](docs/viva-guide.md)
 - [Mappls (MapmyIndia) routing setup](docs/mapmyindia.md)
 - [Hosting and deployment guide](docs/deployment.md)
 - [Demonstration dataset details](docs/sample-dataset.md)
